@@ -1,0 +1,65 @@
+---
+name: solve
+description: >-
+  End-to-end issue solver: claim issue, clarify ambiguities, implement, run
+  review skill, open PR with evidence (direct mode), and run babysit-pr until
+  CI and reviews are green without merging.
+metadata:
+  arguments: "<issue-id> [--base <branch>] [--orchestrated]"
+---
+
+# Solve
+
+Resolve one issue end-to-end without merging the resulting PR.
+
+## Inputs & Context Discovery
+
+- Required: `<issue-id>` (number, key, or URL).
+- Optional (passed by `orchestrate`): `orchestrated` flag, `base-branch`, `parent-session`.
+- Detect tracker, VCS, and conventions from MCP tools, `AGENTS.md`/`CLAUDE.md`/`.agents/workflow.md`, or CLIs (`gh`, `glab`, `jira`, `linear`, `git remote`). Prefer native MCP/harness tools over CLI.
+
+## Workflow
+
+### 1. Claim & Read
+1. Fetch full issue (title, body, comments, linked/parent issues, acceptance criteria).
+2. Assign issue to the authenticated user and transition status to **In Progress** (or tracker equivalent).
+3. Inspect relevant codebase files, git history, and conventions before asking anything.
+
+### 2. Clarification Gate (Before Any Code)
+- Do **not** write implementation code while material ambiguity remains.
+- Skip questions already answerable from the codebase, issue comments, or parent spec.
+- Ask only high-leverage questions where user/product judgment beats agent guessing (scope boundaries, UX/API trade-offs, breaking-change policy).
+- Format: concise numbered questions, each with a `(Recommended)` default.
+- **Routing**:
+  - **Direct mode** (started by user): ask user directly and wait.
+  - **Orchestrated mode** (started by `orchestrate`): escalate questions to `parent-session` and wait.
+
+### 3. Implement (Isolated Worktree)
+1. **Always** create and work in a dedicated git worktree branched from `base-branch` (default: repo default branch; in orchestrated mode: orchestrator's integration branch). Use native harness worktree isolation if available, else `git worktree add <worktree-path> -b <branch> <base-branch>`. Never edit in the shared root checkout.
+2. Implement strictly within issue scope and acceptance criteria; avoid unrelated refactors.
+3. Add/update unit and integration tests covering happy path and edge cases.
+4. Run repo format, lint, typecheck, and test suites; fix all failures.
+
+### 4. Self-Review
+1. Invoke the `review` skill against `<base-branch>..HEAD`.
+2. Address all verified `P0`/`P1` findings (and quick `P2` wins); re-run affected tests.
+
+### 5. Open PR & Verification Evidence
+1. Push branch and create PR/MR targeting `base-branch`, linking the issue (`Closes`/`Refs` per repo convention).
+2. **Evidence rule**:
+   - **Direct mode**: MUST verify the running result and attach concrete evidence in the PR body (screenshots, screen recording/video, CLI/API/test transcripts, or a bundle) demonstrating **both default/happy-path behavior and key edge cases** against every acceptance criterion.
+   - **Orchestrated mode**: Include concise automated test summary only; full end-to-end evidence is the orchestrator's responsibility.
+
+### 6. Monitor PR
+- Invoke the `babysit-pr` skill on the opened PR and iterate until CI is green, no merge conflicts remain, and all actionable review comments are addressed.
+
+### 7. Hand Off & Worktree Cleanup (Never Merge)
+- **Do NOT merge the PR.** Merging belongs strictly to the user (direct mode) or parent orchestrator (orchestrated mode).
+- **Worktree cleanup**:
+  - If the PR is already merged (e.g., detected by `babysit-pr` or confirmed by user), remove the dedicated worktree, delete the merged local branch, and run `git worktree prune`.
+  - If handing off an open PR: report `worktree-path` and `branch` so the orchestrator (orchestrated mode) or user/agent upon merge (direct mode) cleans it up immediately after merge.
+- Report concisely:
+  - PR URL, target branch, head SHA, worktree path & branch
+  - CI & review status
+  - Evidence summary (direct) or test summary (orchestrated)
+  - Any deferred follow-ups

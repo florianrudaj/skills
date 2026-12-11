@@ -1,0 +1,26 @@
+{
+  "name": "agentic-dev-skills",
+  "owner": {
+    "name": "florianrudaj"
+  },
+  "metadata": {
+    "description": "Token-dense, project-agnostic skills for agentic software development across any coding harness."
+  },
+  "plugins": [
+    {
+      "name": "agentic-dev-skills",
+      "description": "End-to-end issue solving, parallel multi-agent review, cross-VCS PR babysitting, recursive orchestration, interactive HTML proposals, issue planning, and session catch-up.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/solve",
+        "./skills/review",
+        "./skills/babysit-pr",
+        "./skills/orchestrate",
+        "./skills/proposal",
+        "./skills/issue-planning",
+        "./skills/catch-up"
+      ]
+    }
+  ]
+}

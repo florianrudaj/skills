@@ -1,0 +1,49 @@
+---
+name: babysit-pr
+description: >-
+  Monitor an open PR/MR across GitHub or GitLab using watch-pr.mjs, wake on CI
+  failures, green CI, conflicts, or reviewer comments, and iterate until ready.
+compatibility: Requires Node.js >= 18 and either gh/glab CLI or GITHUB_TOKEN/GITLAB_TOKEN.
+metadata:
+  arguments: "[pr-url | pr-number] [--require-approval] [--ignore-authors <csv>]"
+---
+
+# Babysit PR
+
+Event-driven PR/MR monitoring loop until CI passes and all actionable feedback is resolved.
+
+## 1. Setup & Conventions
+1. Read repo review/CI conventions (`AGENTS.md`, `CLAUDE.md`, `.github/CODEOWNERS`, PR/CI configs) to identify:
+   - Required approvals and expected automated review bots (e.g., CodeRabbit, Copilot, Bugbot, Sonar).
+   - Thread resolution etiquette (whether author resolves threads after replying or leaves resolution to reviewer).
+2. Locate the bundled watcher script relative to this skill directory:
+   `scripts/watch-pr.mjs` (Node.js >= 18, zero dependencies; supports **GitHub** and **GitLab** via `gh`/`glab` CLI or `GITHUB_TOKEN`/`GITLAB_TOKEN`).
+
+## 2. Monitoring Loop
+Run `watch-pr.mjs` — NEVER use manual `sleep` loops or raw polling commands:
+```bash
+node <skill-dir>/scripts/watch-pr.mjs [pr-ref] [--require-approval] [--ignore-authors <csv>]
+```
+- Prefer launching it as a background task if the harness notifies on completion; otherwise run directly.
+- The script persists a lightweight checkpoint in the OS temp dir, blocks until an actionable delta occurs, prints compact JSON to `stdout`, and exits:
+  - Exit `0`: Actionable event(s) emitted (`ready`, `ci_passed`, `ci_failed`, `new_comments`, `changes_requested`, `approved`, `merge_conflict`, `pr_merged`, `pr_closed`).
+  - Exit `10`: Poll timeout with no new events — check status and restart if still pending.
+  - Exit `1`: Auth/API/CLI error — diagnose and fix or escalate.
+- Useful flags: `--once` (inspect without waiting), `--reset` (clear checkpoint), `--interval <sec>` (default 30), `--timeout <sec>` (default 1800), `--grace <sec>` (wait after push for delayed CI/bots), `--vcs github|gitlab`, `--host <hostname>`.
+
+## 3. Event Handling Rules
+On every exit `0`, inspect `events` in the returned JSON:
+
+| Event | Action |
+|-------|--------|
+| `pr_merged` / `pr_closed` | Stop loop. If `pr_merged` and working inside a dedicated PR worktree (never the main repo root), switch out, remove the worktree (`git worktree remove`), delete the merged local branch, and run `git worktree prune`. Report final state. |
+| `merge_conflict` | Rebase/merge target branch cleanly, re-run tests, push, restart watcher. |
+| `ci_failed` | Fetch failing check/job logs (`gh run view --log-failed` / `glab ci trace`). Fix root cause (never weaken tests to pass), verify locally, push, restart watcher. If clearly flaky infra, re-run once and note it. |
+| `new_comments` / `changes_requested` | Triage each comment (human + automated bots): if valid, implement fix, run tests, push, reply referencing the fix commit, and resolve thread if project convention allows. If invalid/out-of-scope, reply politely with technical rationale; escalate persistent human disagreement instead of arguing in circles. |
+| `ci_passed` / `approved` | Check `ready` flag. If `ready: true`, finish; if waiting on other checks, approvals, or unresolved threads, restart watcher. |
+| `ready` | Confirm CI green, zero conflicts, and all actionable comments addressed. Exit loop and report ready status. |
+
+## 4. Guardrails
+- **Circuit breaker**: Stop and escalate to the caller/user if the same CI failure persists after 3 fix attempts, if a reviewer disputes a product decision, or if required permissions/secrets are missing.
+- **No silent merge**: Do NOT merge the PR unless explicitly instructed by the user (and never merge when invoked by `solve`).
+- **Batch pushes**: When multiple comments + CI failures arrive together, address all of them in one clean commit/push before restarting `watch-pr.mjs`.

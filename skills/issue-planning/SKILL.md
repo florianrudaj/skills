@@ -1,0 +1,69 @@
+---
+name: issue-planning
+description: >-
+  Plan and create deduplicated, dependency-linked, properly assigned feature or
+  bug issues using structured templates with agent-verifiable acceptance criteria.
+metadata:
+  arguments: "<feature-or-bug-description> [--parent <id>] [--dry-run]"
+---
+
+# Issue Planning
+
+Create high-signal, agent-ready issues without duplicates or missing dependencies.
+
+## 1. Pre-Creation Checks (Mandatory)
+Detect configured issue tracker (MCP tools, project config, or CLI: `gh`, `glab`, `linear`, `jira`).
+1. **Deduplicate**: Search open and recently closed issues by keywords/components. If a duplicate or overlapping issue exists, stop and propose updating, linking, or narrowing scope instead of creating a duplicate.
+2. **Map Dependencies**: Check existing issues and planned siblings for prerequisites (`blocked-by`) and downstream work (`blocks`). Record native tracker links (or explicit `Blocked by: #<id>` lines if unsupported).
+3. **Right-Size Scope**: Each leaf issue should map cleanly to one reviewable PR. If a request spans multiple independent subsystems or tracks, propose a parent issue/epic + linked child issues.
+4. **Determine Assignee**: Assign on creation when clear from user request, `CODEOWNERS`, recent git history on touched files, or team conventions; otherwise leave unassigned or note who should triage.
+
+## 2. Issue Templates
+
+### Feature Template
+```markdown
+## What
+<Concrete behavior/change, affected surfaces/modules, and explicit out-of-scope boundaries.>
+
+## Why
+<Problem solved, user/system impact. Include evidence if available: links, metrics, logs, screenshots, code refs.>
+
+## Acceptance Criteria
+- [ ] <Objective, agent-verifiable condition — happy path>
+- [ ] <Objective, agent-verifiable condition — edge case / error handling>
+- [ ] <Automated test / verification expectation>
+
+## Dependencies
+- Blocked by: <issue-ids or None>
+- Blocks: <issue-ids or None>
+```
+
+### Bug Template
+```markdown
+## What
+<Concise defect summary, scope, and minimal reproduction steps.>
+
+## Expected
+<Exact intended behavior.>
+
+## Actual
+<Observed broken behavior with concrete evidence: error output, stack trace, screenshot, failing test, or `file:line` ref.>
+
+## Acceptance Criteria
+- [ ] <Defect no longer reproduces under the reported steps>
+- [ ] <Regression test fails before fix and passes after fix>
+- [ ] <Edge cases verified without regressing adjacent behavior>
+
+## Dependencies
+- Blocked by: <issue-ids or None>
+- Blocks: <issue-ids or None>
+```
+
+## 3. Acceptance Criteria Quality Bar
+Every checkbox MUST be objectively verifiable by an autonomous agent (via test, CLI command, API call, or UI inspection).
+- **Good**: `POST /v1/keys returns 429 with Retry-After header after 60 req/min per tenant.`
+- **Bad**: `Rate limiting works properly and feels responsive.`
+
+## 4. Execution
+- **Single well-defined issue** (and no `--dry-run`): create after passing duplicate check, link dependencies/parent, set labels/assignee, and return issue key + URL.
+- **Multi-issue breakdown** (or `--dry-run`): present a compact summary table (Title, Type, Depends On, Assignee, Key AC) for user confirmation before bulk-creating.

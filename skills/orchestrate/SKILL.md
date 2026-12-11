@@ -1,0 +1,47 @@
+---
+name: orchestrate
+description: >-
+  Recursively orchestrate an epic, parent issue, or project into parallel child
+  orchestrate/solve sessions in isolated worktrees with branch hierarchy,
+  single-point escalation, merge cleanup, and integrated evidence.
+metadata:
+  arguments: "<epic-or-parent-id> [--base <branch>] [--parent <session>]"
+---
+
+# Orchestrate
+
+Decompose a multi-issue artifact into recursive `orchestrate` (branch) and `solve` (leaf) agents, each in its own git worktree, with hierarchical branches, single-point escalation, post-merge worktree cleanup, and integrated evidence.
+
+## 1. Decompose & Schedule
+1. Read `<epic-or-parent-id>` and descendant items from the configured tracker.
+2. Classify each direct child: **has sub-issues** → child `orchestrate`; **leaf issue** → child `solve`; **done/closed** → skip.
+3. Build parallelizable **waves** (DAG) from tracker blockers and code/schema overlap.
+
+## 2. Branch Hierarchy
+- **Target branch**: `main` (repo default) for root; parent orchestrator's integration branch for children.
+- **Cohesive feature**: Create integration branch `feat/<id>-<slug>` off `target` in its **own dedicated worktree**. All children branch from and PR into it; PR/merge to `target` ONLY after every child is merged and integrated verification passes.
+- **Unrelated issues**: Decide whether merging solver PRs directly to `target` or grouping on an integration branch is cleaner; justify in plan.
+
+## 3. Approval Gate
+- **Root orchestrator (MANDATORY)**: Present a concise plan and wait for approval before branching or spawning:
+  1. Tree (`orchestrate` vs `solve`) and parallel wave DAG
+  2. Branch/merge strategy (integration branch vs direct; root merge vs handoff)
+  3. Remote session mode (if supported) + integrated evidence plan
+- **Child orchestrator**: Never prompt the user; report only to `parent-session`.
+
+## 4. Spawn Workers (Own Worktree + Remote Access)
+1. Push integration branch (if used) before launching children.
+2. Persist compact state (waves, child links, PR URLs, worktree paths & branches) in a scratch file or parent tracker comment to survive compaction/restarts.
+3. Launch ready-wave children **in parallel**, **each in its own git worktree**:
+   - Prefer remotely accessible sessions when supported (Claude remote control, T3 Code threads/delegates, Codex cloud) and record links; else native subagents.
+   - **Child contract**: pass skill (`orchestrate`|`solve`), item ID, `orchestrated: true`, `base-branch`, `parent-session`, and rules: own worktree only, escalate only to parent, skip heavy E2E PR evidence, never self-merge, return `worktree-path` + `branch`.
+
+## 5. Escalation Funnel
+- Children escalate ONLY to their direct orchestrator. Resolve from epic spec, siblings, or codebase first; bubble unresolvable decisions up to root → user. Batch root escalations with crisp options + `(Recommended)` defaults so the user interacts with **one session** only; route answers back down.
+
+## 6. Integrate, Clean Up & Verify
+1. When a child PR is green and reviewed: verify acceptance criteria, merge into this orchestrator's branch (request child rebase on non-trivial conflicts), **immediately remove the merged child's worktree & local branch** (`git worktree remove`, `git branch -d`, `git worktree prune`), and launch unblocked wave items.
+2. Once all children are merged, run full build/tests in this orchestrator's worktree and produce **integrated evidence** (screenshots, video, CLI/API/test logs, or bundle) proving **both default flows and edge cases** work end-to-end.
+3. Open integration PR → `target` with child PR summary + evidence and run `babysit-pr`:
+   - **Child**: report ready PR + evidence + `worktree-path`/`branch` to `parent-session` (parent cleans up on merge; do not self-merge).
+   - **Root**: deliver final PR, evidence, and child links to user (merge to `main` only if approved). Remove own integration worktree & branch once merged.
