@@ -13,7 +13,7 @@ Token-dense, project-agnostic [Agent Skills](https://agentskills.io) for end-to-
 | [`babysit-pr`](skills/babysit-pr/SKILL.md) | Event-driven PR/MR monitor via [`watch-pr.mjs`](skills/babysit-pr/scripts/watch-pr.mjs) (GitHub & GitLab) that wakes on CI pass/fail, conflicts, and reviewer comments, and cleans up the PR worktree on merge. |
 | [`orchestrate`](skills/orchestrate/SKILL.md) | Recursively orchestrate epics/parent issues into parallel child `orchestrate` + `solve` sessions (each in its own worktree) with branch hierarchy, single-point escalation, post-merge worktree cleanup, and final integration evidence. |
 | [`proposal`](skills/proposal/SKILL.md) | Product-faithful, interactive, low-text HTML prototype with multiple options and before/after comparisons. |
-| [`issue-planning`](skills/issue-planning/SKILL.md) | Deduplicated, dependency-linked, assigned Feature & Bug issues with agent-verifiable acceptance criteria. |
+| [`issue-planning`](skills/issue-planning/SKILL.md) | Deduplicated, dependency-linked, assigned Feature & Bug issues with agent-verifiable acceptance criteria; bulk filing with real-id dependency lines and post-filing verification. |
 | [`catch-up`](skills/catch-up/SKILL.md) | Ultra-concise delta brief since your last message + numbered decisions with recommended defaults. |
 
 ## Install
@@ -56,7 +56,9 @@ node scripts/install.mjs --global --harness claude,cursor,codex,opencode,gemini
 
 Harnesses inject `AGENTS.md` into context automatically before any skill runs, so the skills stay project-agnostic without wasting tokens re-reading config files. Document your project's tracker, VCS, testing/TDD workflow, and verification/evidence tooling briefly in your repo's `AGENTS.md`.
 
-See [`examples/AGENTS.example.md`](examples/AGENTS.example.md) for a ready-to-copy template configured for **Linear (via Linear MCP)**, **GitHub**, **Playwright** evidence, and **TDD**.
+Before a skill is loaded, an agent sees only its name and one-line description, so a detailed brief can tempt it (or a delegated child) to skip the skill. `AGENTS.md` is in context for every agent, which makes it the place to require loading: keep a **Skills (Mandatory)** section that maps each kind of work to its skill and tells delegators to name the skill instead of restating its rules.
+
+See [`examples/AGENTS.example.md`](examples/AGENTS.example.md) for a ready-to-copy template with that **Skills (Mandatory)** map, configured for **Linear (via Linear MCP)**, **GitHub**, **Playwright** evidence, and **TDD**.
 
 ## PR Watcher Script (`watch-pr.mjs`)
 
