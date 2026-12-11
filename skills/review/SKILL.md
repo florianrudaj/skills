@@ -33,6 +33,7 @@ If the harness lacks parallel subagent dispatch, execute each lens sequentially 
 | 5 | **Conventions & Contracts** | Compliance with project conventions, public API compatibility, naming/layering boundaries, observability/logging standards. |
 
 **Prompt rules for every reviewer**:
+- State that it is one lens of this already-loaded `review` run: report findings only; do not load `review` or spawn reviewers.
 - Provide exact diff scope + extracted repo rules + instruction to inspect surrounding files (never judge hunks in isolation).
 - Require every finding to include: `severity`, `file:line`, `root cause`, and `concrete fix`.
 - Explicitly ban style nitpicks already enforced by formatters/linters and speculative "might happen" claims without code proof.

@@ -4,6 +4,23 @@ Copy this file to the root of your repository as `AGENTS.md` (and symlink `CLAUD
 
 ---
 
+## Skills (Mandatory)
+Every agent — delegated children included — loads the matching skill **before the first action of that kind**, even when a brief already lists the steps or the content is already drafted. The skill list shows only a name and one line; the rules live in the skill body, and a detailed brief does not replace them.
+
+| Work | Skill |
+|---|---|
+| Plan, draft, create, edit, or bulk-file issues | `issue-planning` |
+| Solve one issue | `solve` |
+| Coordinate several issues or an epic | `orchestrate` |
+| Review a diff or PR | `review` |
+| Monitor a PR (CI, conflicts, comments) | `babysit-pr` |
+| Prototype or mock up UI | `proposal` |
+| Summarize progress or pending decisions | `catch-up` |
+
+- **Conflict**: If a brief conflicts with a skill, report the conflict instead of choosing silently.
+- **Delegating**: Name the skill the child must load; do not restate or override the skill's rules in the brief.
+- **Only exception**: A worker that a loaded skill spawns for one of its own sub-steps (e.g. a single `review` lens) does not load that skill again — its brief must say so.
+
 ## Tooling & Workflow
 - **Issue Tracker**: **Linear** via the **Linear MCP** (Team: `<TEAM_KEY>`).
 - **VCS & PRs**: **GitHub**. Prefer `gh` CLI over the GitHub MCP.
