@@ -5,10 +5,9 @@ Copy this file to the root of your repository as `AGENTS.md` (and symlink `CLAUD
 ---
 
 ## Tooling & Workflow
-- **Issue Tracker**: **Linear** via the **Linear MCP** (Team: `<TEAM_KEY>`, states: `Todo` → `In Progress` → `In Review` → `Done`). Link PRs to Linear issues (`<TEAM_KEY>-123`).
-- **VCS & PRs**: **GitHub** (`<owner>/<repo>`, default branch `main`). Prefer GitHub MCP or `gh` CLI.
-- **Review Conventions**: Wait for required CI checks and automated/human reviewers (`<@team-or-bot>`); reply to every review comment with the fix commit and resolve addressed threads.
-- **Verification & Evidence**: **Playwright** — drive changes in the real running app (`<dev-url>`, e.g. `http://localhost:3000`) and capture Playwright screenshots, videos, or traces covering both default flows and edge cases.
+- **Issue Tracker**: **Linear** via the **Linear MCP** (Team: `<TEAM_KEY>`).
+- **VCS & PRs**: **GitHub**. Prefer GitHub MCP or `gh` CLI.
+- **Verification & Evidence**: **Playwright** — drive changes in the real running app and capture Playwright screenshots, videos, or traces covering both default flows and edge cases. On the same machine it is possible that other agents are running the app as well. So make sure that there are no port collisions.
 
 ## Engineering Practices: TDD (Mandatory)
 Follow strict **Test-Driven Development (Red → Green → Refactor)** for all behavior changes and bug fixes:
@@ -16,9 +15,3 @@ Follow strict **Test-Driven Development (Red → Green → Refactor)** for all b
 2. **Green**: Write the minimal production code required to make the test pass.
 3. **Refactor**: Clean up duplication and structure while keeping the entire test suite green.
 4. **Drive the real app**: After tests pass, exercise the change once in the actual running application via Playwright (or real API/CLI) before opening/updating a PR.
-
-## Commands
-- Dev server: `<pnpm dev>`
-- Unit / integration tests: `<pnpm test>`
-- Playwright E2E / evidence: `<pnpm exec playwright test>`
-- Lint & typecheck: `<pnpm lint && pnpm typecheck>`
