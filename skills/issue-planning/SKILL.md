@@ -12,7 +12,7 @@ metadata:
 Create high-signal, agent-ready issues without duplicates or missing dependencies.
 
 ## 1. Pre-Creation Checks (Mandatory)
-Detect configured issue tracker (MCP tools, project config, or CLI: `gh`, `glab`, `linear`, `jira`).
+Use the project's configured issue tracker (prefer MCP tools over CLI).
 1. **Deduplicate**: Search open and recently closed issues by keywords/components. If a duplicate or overlapping issue exists, stop and propose updating, linking, or narrowing scope instead of creating a duplicate.
 2. **Map Dependencies**: Check existing issues and planned siblings for prerequisites (`blocked-by`) and downstream work (`blocks`). Record native tracker links (or explicit `Blocked by: #<id>` lines if unsupported).
 3. **Right-Size Scope**: Each leaf issue should map cleanly to one reviewable PR. If a request spans multiple independent subsystems or tracks, propose a parent issue/epic + linked child issues.

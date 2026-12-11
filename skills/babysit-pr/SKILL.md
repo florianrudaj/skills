@@ -13,7 +13,7 @@ metadata:
 Event-driven PR/MR monitoring loop until CI passes and all actionable feedback is resolved.
 
 ## 1. Setup & Conventions
-1. Read repo review/CI conventions (`AGENTS.md`, `CLAUDE.md`, `.github/CODEOWNERS`, PR/CI configs) to identify:
+1. Follow project review/CI conventions (check `CODEOWNERS`/CI config only if unspecified) to identify:
    - Required approvals and expected automated review bots (e.g., CodeRabbit, Copilot, Bugbot, Sonar).
    - Thread resolution etiquette (whether author resolves threads after replying or leaves resolution to reviewer).
 2. Locate the bundled watcher script relative to this skill directory:

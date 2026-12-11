@@ -16,7 +16,7 @@ Resolve one issue end-to-end without merging the resulting PR.
 
 - Required: `<issue-id>` (number, key, or URL).
 - Optional (passed by `orchestrate`): `orchestrated` flag, `base-branch`, `parent-session`.
-- Detect tracker, VCS, and conventions from MCP tools, `AGENTS.md`/`CLAUDE.md`/`.agents/workflow.md`, or CLIs (`gh`, `glab`, `jira`, `linear`, `git remote`). Prefer native MCP/harness tools over CLI.
+- Use the project's configured tracker, VCS, and verification setup (prefer MCP/harness tools over CLI).
 
 ## Workflow
 
@@ -39,6 +39,7 @@ Resolve one issue end-to-end without merging the resulting PR.
 2. Implement strictly within issue scope and acceptance criteria; avoid unrelated refactors.
 3. Add/update unit and integration tests covering happy path and edge cases.
 4. Run repo format, lint, typecheck, and test suites; fix all failures.
+5. **Drive the real app (mandatory in all modes)**: Run/exercise the change once in the actual running application (real UI, API, or CLI—not mocks alone) across default behavior and edge cases to verify it genuinely works end-to-end.
 
 ### 4. Self-Review
 1. Invoke the `review` skill against `<base-branch>..HEAD`.
@@ -47,8 +48,8 @@ Resolve one issue end-to-end without merging the resulting PR.
 ### 5. Open PR & Verification Evidence
 1. Push branch and create PR/MR targeting `base-branch`, linking the issue (`Closes`/`Refs` per repo convention).
 2. **Evidence rule**:
-   - **Direct mode**: MUST verify the running result and attach concrete evidence in the PR body (screenshots, screen recording/video, CLI/API/test transcripts, or a bundle) demonstrating **both default/happy-path behavior and key edge cases** against every acceptance criterion.
-   - **Orchestrated mode**: Include concise automated test summary only; full end-to-end evidence is the orchestrator's responsibility.
+   - **Direct mode**: Attach concrete verification evidence in the PR body (screenshots, video/recording, CLI/API/test logs, or a bundle) from driving the real app, demonstrating **both default/happy-path behavior and key edge cases** against every acceptance criterion.
+   - **Orchestrated mode**: Include a concise summary of automated tests + real-app smoke check only; full integrated evidence artifacts are the orchestrator's responsibility.
 
 ### 6. Monitor PR
 - Invoke the `babysit-pr` skill on the opened PR and iterate until CI is green, no merge conflicts remain, and all actionable review comments are addressed.

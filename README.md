@@ -8,7 +8,7 @@ Token-dense, project-agnostic [Agent Skills](https://agentskills.io) for end-to-
 
 | Command / Skill | Purpose |
 |---|---|
-| [`solve`](skills/solve/SKILL.md) | Claim issue (`@me`, In Progress) → clarify ambiguities → implement in dedicated worktree → `review` → PR (+ evidence if direct) → `babysit-pr` → clean up worktree on merge (never self-merge). |
+| [`solve`](skills/solve/SKILL.md) | Claim issue (`@me`, In Progress) → clarify ambiguities → implement in dedicated worktree → drive change in real app → `review` → PR (+ evidence if direct) → `babysit-pr` → clean up worktree on merge (never self-merge). |
 | [`review`](skills/review/SKILL.md) | Parallel specialist code review (bugs, simplification/reuse, performance, security, conventions) with cross-verification to filter false positives. |
 | [`babysit-pr`](skills/babysit-pr/SKILL.md) | Event-driven PR/MR monitor via [`watch-pr.mjs`](skills/babysit-pr/scripts/watch-pr.mjs) (GitHub & GitLab) that wakes on CI pass/fail, conflicts, and reviewer comments, and cleans up the PR worktree on merge. |
 | [`orchestrate`](skills/orchestrate/SKILL.md) | Recursively orchestrate epics/parent issues into parallel child `orchestrate` + `solve` sessions (each in its own worktree) with branch hierarchy, single-point escalation, post-merge worktree cleanup, and final integration evidence. |
@@ -52,17 +52,11 @@ node scripts/install.mjs --global --harness claude,cursor,codex,opencode,gemini
 | **OpenCode** | `.opencode/skills/` + `.opencode/commands/*.md` | `/solve`, `/review`, ... |
 | **GitHub Copilot** | `.github/skills/` + `.github/prompts/*.prompt.md` | `/solve`, `/review`, ... |
 
-## Project Adaptation (Optional)
+## Project Configuration (`AGENTS.md`)
 
-Skills automatically detect your tracker, VCS, and conventions from active MCP tools, CLIs (`gh`, `glab`, `linear`, `jira`), and `AGENTS.md`/`CLAUDE.md`. To eliminate discovery overhead in a repo, add a short block in `AGENTS.md` or `.agents/workflow.md`:
+Harnesses inject `AGENTS.md` into context automatically before any skill runs, so the skills stay project-agnostic without wasting tokens re-reading config files. Document your project's tracker, VCS, testing/TDD workflow, and verification/evidence tooling briefly in your repo's `AGENTS.md`.
 
-```markdown
-## Agentic Workflow
-- **Tracker**: Linear (team `ENG`) | GitHub Issues | Jira (`PROJ`)
-- **VCS**: GitHub (`main`) | GitLab (`main`)
-- **Reviewers**: `@team-leads`, `coderabbitai[bot]`; author resolves addressed threads
-- **Evidence**: `pnpm test:e2e` or Playwright screenshots for UI changes
-```
+See [`examples/AGENTS.md`](examples/AGENTS.md) for a ready-to-copy template configured for **Linear (via Linear MCP)**, **GitHub**, **Playwright** evidence, and **TDD**.
 
 ## PR Watcher Script (`watch-pr.mjs`)
 

@@ -14,7 +14,7 @@ High-signal, multi-perspective code review with cross-verification.
 
 ## 1. Gather Diff & Context
 1. Determine target diff: explicit ref/PR/path argument, else branch diff vs default branch, else staged + unstaged working tree diff.
-2. Read project guidelines once (`AGENTS.md`, `CLAUDE.md`, linter/style configs) to extract concrete repo rules.
+2. Extract concrete repo rules from active project instructions (and linter/style configs if needed).
 3. If diff is empty, report "Nothing to review" and stop.
 
 ## 2. Dispatch Parallel Specialist Reviewers
@@ -30,7 +30,7 @@ If the harness lacks parallel subagent dispatch, execute each lens sequentially 
 | 2 | **Simplification & Reuse** | Over-engineering, dead/redundant code, re-implemented helpers already present in the codebase, deep nesting, parameter sprawl, leaky abstractions. |
 | 3 | **Performance & Resources** | N+1 queries, hot-path allocations/loops, blocking I/O, missing batching/caching/pagination, unclosed handles/timers/listeners, missed concurrency. |
 | 4 | **Security & Integrity** | Authn/authz flaws, injection (SQL/cmd/XSS/SSRF/path traversal), secret leaks, unsafe parsing, race/transaction/migration hazards. *(Skip for pure docs/styling.)* |
-| 5 | **Conventions & Contracts** | Compliance with `AGENTS.md`/`CLAUDE.md`, public API compatibility, naming/layering boundaries, observability/logging standards. |
+| 5 | **Conventions & Contracts** | Compliance with project conventions, public API compatibility, naming/layering boundaries, observability/logging standards. |
 
 **Prompt rules for every reviewer**:
 - Provide exact diff scope + extracted repo rules + instruction to inspect surrounding files (never judge hunks in isolation).
