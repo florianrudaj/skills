@@ -56,7 +56,7 @@ node scripts/install.mjs --global --harness claude,cursor,codex,opencode,gemini
 
 Harnesses inject `AGENTS.md` into context automatically before any skill runs, so the skills stay project-agnostic without wasting tokens re-reading config files. Document your project's tracker, VCS, testing/TDD workflow, and verification/evidence tooling briefly in your repo's `AGENTS.md`.
 
-See [`examples/AGENTS.md`](examples/AGENTS.md) for a ready-to-copy template configured for **Linear (via Linear MCP)**, **GitHub**, **Playwright** evidence, and **TDD**.
+See [`examples/AGENTS.example.md`](examples/AGENTS.example.md) for a ready-to-copy template configured for **Linear (via Linear MCP)**, **GitHub**, **Playwright** evidence, and **TDD**.
 
 ## PR Watcher Script (`watch-pr.mjs`)
 
