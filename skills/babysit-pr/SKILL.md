@@ -1,8 +1,9 @@
 ---
 name: babysit-pr
 description: >-
-  Monitor an open PR/MR across GitHub or GitLab using watch-pr.mjs, wake on CI
-  failures, green CI, conflicts, or reviewer comments, and iterate until ready.
+  Monitor an open GitHub PR or GitLab MR via watch-pr.mjs until CI passes and
+  review comments are resolved. Use when asked to babysit, watch, or monitor a
+  PR/MR, fix failing CI, or address PR feedback.
 compatibility: Requires Node.js >= 18 and either gh/glab CLI or GITHUB_TOKEN/GITLAB_TOKEN.
 metadata:
   arguments: "[pr-url | pr-number] [--require-approval] [--ignore-authors <csv>]"

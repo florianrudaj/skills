@@ -1,9 +1,9 @@
 ---
 name: proposal
 description: >-
-  Generate a product-faithful, interactive, low-text HTML visual proposal with
-  multiple design options and before/after comparisons so the user can evaluate
-  a feature or UI change before implementation.
+  Create a product-faithful interactive HTML prototype with design options and
+  before/after views. Use when asked to visualize, mock up, prototype, compare
+  UI options, or show how a feature/change will look.
 metadata:
   arguments: "<feature-or-change-description> [--options <n>]"
 ---

@@ -1,9 +1,9 @@
 ---
 name: catch-up
 description: >-
-  Give a returning user an ultra-concise, scannable delta summary of everything
-  that happened since their last message and exactly what they need to decide
-  or act on next.
+  Give a concise, scannable delta brief since the user's last message plus
+  numbered decisions needed. Use when asked to catch up, summarize progress, or
+  what they missed or need to decide.
 metadata:
   arguments: "[--include-subagents]"
 ---

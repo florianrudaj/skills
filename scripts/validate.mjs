@@ -134,10 +134,17 @@ export function validateRepo(rootDir = REPO_ROOT) {
 
     if (!data.description || !data.description.trim()) {
       errors.push(`${dirName}/SKILL.md: missing required "description"`);
-    } else if (data.description.length > MAX_DESC_CHARS) {
-      errors.push(
-        `${dirName}/SKILL.md: description too long (${data.description.length} chars > ${MAX_DESC_CHARS} budget)`
-      );
+    } else {
+      if (data.description.length > MAX_DESC_CHARS) {
+        errors.push(
+          `${dirName}/SKILL.md: description too long (${data.description.length} chars > ${MAX_DESC_CHARS} budget)`
+        );
+      }
+      if (!/\b(use|trigger|invoke)\s+when\b/i.test(data.description)) {
+        errors.push(
+          `${dirName}/SKILL.md: description must include auto-trigger guidance (e.g. "Use when ...")`
+        );
+      }
     }
 
     const bodyLines = body.trim().split(/\r?\n/).length;

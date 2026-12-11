@@ -1,9 +1,9 @@
 ---
 name: solve
 description: >-
-  End-to-end issue solver: claim issue, clarify ambiguities, implement, run
-  review skill, open PR with evidence (direct mode), and run babysit-pr until
-  CI and reviews are green without merging.
+  Solve one issue end-to-end in a worktree (claim, clarify, implement, verify
+  in app, review, PR, babysit, never merge). Use when asked to solve, fix,
+  implement, or pick up a single issue/ticket.
 metadata:
   arguments: "<issue-id> [--base <branch>] [--orchestrated]"
 ---

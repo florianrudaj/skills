@@ -1,8 +1,9 @@
 ---
 name: issue-planning
 description: >-
-  Plan and create deduplicated, dependency-linked, properly assigned feature or
-  bug issues using structured templates with agent-verifiable acceptance criteria.
+  Create deduplicated, dependency-linked Feature/Bug issues with verifiable
+  acceptance criteria. Use when asked to plan, draft, file, create, or break
+  work down into issues or tickets.
 metadata:
   arguments: "<feature-or-bug-description> [--parent <id>] [--dry-run]"
 ---

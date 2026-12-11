@@ -1,9 +1,9 @@
 ---
 name: review
 description: >-
-  Parallel multi-agent code review checking bugs, simplification/reuse,
-  performance, security, and conventions, with cross-verification to eliminate
-  false positives.
+  Parallel multi-agent code review for bugs, simplification, performance, and
+  security with cross-verification. Use when asked to review code/diff/PR,
+  audit changes, or check for bugs before merging.
 metadata:
   arguments: "[base-ref | pr-url | path] [--fix]"
 ---

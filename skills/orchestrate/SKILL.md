@@ -2,8 +2,8 @@
 name: orchestrate
 description: >-
   Recursively orchestrate an epic, parent issue, or project into parallel child
-  orchestrate/solve sessions in isolated worktrees with branch hierarchy,
-  single-point escalation, merge cleanup, and integrated evidence.
+  orchestrate/solve worktrees with branch hierarchy and evidence. Use when
+  asked to orchestrate, coordinate, or parallelize multiple sub-issues/tickets.
 metadata:
   arguments: "<epic-or-parent-id> [--base <branch>] [--parent <session>]"
 ---
