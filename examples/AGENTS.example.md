@@ -6,7 +6,7 @@ Copy this file to the root of your repository as `AGENTS.md` (and symlink `CLAUD
 
 ## Tooling & Workflow
 - **Issue Tracker**: **Linear** via the **Linear MCP** (Team: `<TEAM_KEY>`).
-- **VCS & PRs**: **GitHub**. Prefer GitHub MCP or `gh` CLI.
+- **VCS & PRs**: **GitHub**. Prefer `gh` CLI over the GitHub MCP.
 - **Verification & Evidence**: **Playwright** — drive changes in the real running app and capture Playwright screenshots, videos, or traces covering both default flows and edge cases. On the same machine it is possible that other agents are running the app as well. So make sure that there are no port collisions.
 
 ## Engineering Practices: TDD (Mandatory)

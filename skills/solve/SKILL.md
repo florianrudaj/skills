@@ -16,7 +16,7 @@ Resolve one issue end-to-end without merging the resulting PR.
 
 - Required: `<issue-id>` (number, key, or URL).
 - Optional (passed by `orchestrate`): `orchestrated` flag, `base-branch`, `parent-session`.
-- Use the project's configured tracker, VCS, and verification setup (prefer MCP/harness tools over CLI).
+- Use the project's configured tracker, VCS, and verification setup (follow project tool preferences).
 
 ## Workflow
 
