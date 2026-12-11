@@ -19,6 +19,7 @@ Every agent — delegated children included — loads the matching skill **befor
 
 - **Conflict**: If a brief conflicts with a skill, report the conflict instead of choosing silently.
 - **Delegating**: Name the skill the child must load; do not restate or override the skill's rules in the brief.
+- **Only exception**: A worker that a loaded skill spawns for one of its own sub-steps (e.g. a single `review` lens) does not load that skill again — its brief must say so.
 
 ## Tooling & Workflow
 - **Issue Tracker**: **Linear** via the **Linear MCP** (Team: `<TEAM_KEY>`).

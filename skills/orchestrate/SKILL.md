@@ -34,7 +34,7 @@ Decompose a multi-issue artifact into recursive `orchestrate` (branch) and `solv
 2. Persist compact state (waves, child links, PR URLs, worktree paths & branches) in a scratch file or parent tracker comment to survive compaction/restarts.
 3. Launch ready-wave children **in parallel**, **each in its own git worktree**:
    - Prefer remotely accessible sessions when supported (Claude remote control, T3 Code threads/delegates, Codex cloud) and record links; else native subagents.
-   - **Child contract**: pass skill (`orchestrate`|`solve`), item ID, `orchestrated: true`, `base-branch`, `parent-session`, and rules: own worktree only, escalate only to parent, skip heavy E2E PR evidence, never self-merge, return `worktree-path` + `branch`.
+   - **Child contract**: name the skill the child loads first (`orchestrate`|`solve`); pass item ID, `orchestrated: true`, `base-branch`, `parent-session`, and rules: own worktree only, escalate only to parent, skip heavy E2E PR evidence, never self-merge, return `worktree-path` + `branch`.
 
 ## 5. Escalation Funnel
 - Children escalate ONLY to their direct orchestrator. Resolve from epic spec, siblings, or codebase first; bubble unresolvable decisions up to root → user. Batch root escalations with crisp options + `(Recommended)` defaults so the user interacts with **one session** only; route answers back down.
