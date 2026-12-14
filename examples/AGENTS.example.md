@@ -4,7 +4,7 @@ Copy this file to the root of your repository as `AGENTS.md` (and symlink `CLAUD
 
 ---
 
-## Skills (Mandatory)
+## Skills
 Every agent — delegated children included — loads the matching skill **before the first action of that kind**, even when a brief already lists the steps or the content is already drafted. The skill list shows only a name and one line; the rules live in the skill body, and a detailed brief does not replace them.
 
 | Work | Skill |
@@ -26,7 +26,7 @@ Every agent — delegated children included — loads the matching skill **befor
 - **VCS & PRs**: **GitHub**. Prefer `gh` CLI over the GitHub MCP.
 - **Verification & Evidence**: **Playwright** — drive changes in the real running app and capture Playwright screenshots, videos, or traces covering both default flows and edge cases. On the same machine it is possible that other agents are running the app as well. So make sure that there are no port collisions.
 
-## Engineering Practices: TDD (Mandatory)
+## Engineering Practices: TDD
 Follow strict **Test-Driven Development (Red → Green → Refactor)** for all behavior changes and bug fixes:
 1. **Red**: Write the smallest failing unit/integration (or Playwright) test proving the missing feature or bug reproduction first. Run it and confirm it fails for the expected reason.
 2. **Green**: Write the minimal production code required to make the test pass.

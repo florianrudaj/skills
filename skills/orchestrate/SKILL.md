@@ -23,7 +23,7 @@ Decompose a multi-issue artifact into recursive `orchestrate` (branch) and `solv
 - **Unrelated issues**: Decide whether merging solver PRs directly to `target` or grouping on an integration branch is cleaner; justify in plan.
 
 ## 3. Approval Gate
-- **Root orchestrator (MANDATORY)**: Present a concise plan and wait for approval before branching or spawning:
+- **Root orchestrator**: Before pushing any branch or spawning children, present a concise plan and wait for approval, because children run in parallel at real cost and pushed branches are visible to others. A go-ahead in the request covers only the actions it names. The plan covers:
   1. Tree (`orchestrate` vs `solve`) and parallel wave DAG
   2. Branch/merge strategy (integration branch vs direct; root merge vs handoff)
   3. Remote session mode (if supported) + integrated evidence plan
@@ -35,7 +35,7 @@ Decompose a multi-issue artifact into recursive `orchestrate` (branch) and `solv
 2. Persist compact state (waves, child links, PR URLs, worktree paths & branches) in a scratch file or parent tracker comment to survive compaction/restarts.
 3. Launch ready-wave children **in parallel**, **each in its own git worktree**:
    - Prefer remotely accessible sessions when supported (Claude remote control, T3 Code threads/delegates, Codex cloud) and record links; else native subagents.
-   - **Child contract**: name the skill the child loads first (`orchestrate`|`solve`); pass item ID, `orchestrated: true`, `base-branch`, `parent-session`, solver `model`/`effort` (`solve` children run on it; `orchestrate` children forward it), and rules: own worktree only, escalate only to parent, skip heavy E2E PR evidence, never self-merge, return `worktree-path` + `branch`.
+   - **Child contract**: name the skill the child loads first (`orchestrate`|`solve`); pass item ID, `orchestrated: true`, `base-branch`, `parent-session`, solver `model`/`effort` (`solve` children run on it; `orchestrate` children forward it), and rules: own worktree only, escalate only to parent, skip heavy E2E PR evidence (but attach any evidence the project's instructions require for the change, e.g. visual comparisons), never self-merge, return `worktree-path` + `branch`.
 
 ## 5. Escalation Funnel
 - Children escalate ONLY to their direct orchestrator. Resolve from epic spec, siblings, or codebase first; bubble unresolvable decisions up to root → user. Batch root escalations with crisp options + `(Recommended)` defaults so the user interacts with **one session** only; route answers back down.

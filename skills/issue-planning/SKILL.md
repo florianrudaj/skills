@@ -13,7 +13,7 @@ metadata:
 
 Create and edit high-signal, agent-ready issues without duplicates or missing dependencies. Applies to every issue write, including filing drafts someone else wrote.
 
-## 1. Pre-Creation Checks (Mandatory)
+## 1. Pre-Creation Checks
 Use the project's configured issue tracker (follow project tool preferences).
 1. **Deduplicate**: Search open and recently closed issues by keywords/components. If a duplicate or overlapping issue exists, stop and propose updating, linking, or narrowing scope instead of creating a duplicate.
 2. **Map Dependencies**: Check existing issues and planned siblings for prerequisites (`blocked-by`) and downstream work (`blocks`). Record native tracker links (or explicit `Blocked by: #<id>` lines if unsupported).
@@ -72,7 +72,7 @@ Every checkbox MUST be objectively verifiable by an autonomous agent (via test, 
 - **Bulk creation**: file in dependency order (blockers first) so each `Blocked by:` holds real ids on creation. `Blocks:` targets do not exist yet, so once all issues exist make a **second pass** filling every `Blocks:` line with real ids. Never leave titles or placeholders in a dependency line.
 - **Delegated filing**: the brief names this skill and passes the approved table/drafts, not restated or overriding rules; the child loads the skill before its first tracker write and reports brief/skill conflicts instead of choosing silently.
 
-## 5. Verify After Filing (Mandatory)
+## 5. Verify After Filing
 Re-read every created or edited issue from the tracker and fix deviations before reporting:
 - Template sections complete; no leftover `<placeholders>`.
 - Both dependency lines hold real ids (or `None`) and match the native links in both directions (A `Blocks` B ⇔ B `Blocked by` A).
