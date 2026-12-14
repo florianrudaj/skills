@@ -19,7 +19,7 @@ High-signal, multi-perspective code review with cross-verification.
 
 ## 2. Dispatch Parallel Specialist Reviewers
 Scale fan-out to diff size/risk:
-- **Small diff** (<= 30 changed lines, 1 file): launch Lenses 1 & 2.
+- **Small diff** (<= 30 changed lines, 1 file): one reviewer covering Lenses 1 & 2, plus Lens 4 if it touches auth, input parsing, secrets, or shell/file paths.
 - **Standard / large diff**: launch Lenses 1–4 in parallel (add Lens 5 if repo defines architecture/convention rules or diff crosses module boundaries).
 
 If the harness lacks parallel subagent dispatch, execute each lens sequentially with an isolated checklist.
@@ -33,10 +33,10 @@ If the harness lacks parallel subagent dispatch, execute each lens sequentially 
 | 5 | **Conventions & Contracts** | Compliance with project conventions, public API compatibility, naming/layering boundaries, observability/logging standards. |
 
 **Prompt rules for every reviewer**:
-- State that it is one lens of this already-loaded `review` run: report findings only; do not load `review` or spawn reviewers.
+- State that it is part of this already-loaded `review` run: report findings only; do not load `review` or spawn reviewers.
 - Provide exact diff scope + extracted repo rules + instruction to inspect surrounding files (never judge hunks in isolation).
-- Require every finding to include: `severity`, `file:line`, `root cause`, and `concrete fix`.
-- Explicitly ban style nitpicks already enforced by formatters/linters and speculative "might happen" claims without code proof.
+- Require every finding to include: `severity`, `confidence`, `file:line`, `root cause`, and `concrete fix`.
+- Ask for coverage: report every issue found, including uncertain or low-severity ones, with its confidence and severity; step 3 verifies and filters them. Leave out style points the formatter and linter already enforce.
 
 ## 3. Cross-Verify & Deduplicate
 Coordinator MUST verify every candidate finding before reporting:

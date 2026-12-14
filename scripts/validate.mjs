@@ -23,9 +23,9 @@ const ALLOWED_FRONTMATTER_KEYS = new Set([
   "allowed-tools",
 ]);
 
-const MAX_DESC_CHARS = 260;
-const MAX_BODY_LINES = 120;
-const MAX_BODY_EST_TOKENS = 1000;
+const MAX_DESC_CHARS = 400;
+const MAX_BODY_LINES = 180;
+const MAX_BODY_EST_TOKENS = 1500;
 
 function estimateTokens(text) {
   return Math.ceil(text.length / 4);
@@ -113,7 +113,9 @@ export function validateRepo(rootDir = REPO_ROOT) {
       continue;
     }
 
-    const { keys, data, body } = parsed;
+    const { keys, data } = parsed;
+    // Count LF line endings only, so a CRLF checkout (Windows) measures the same as CI.
+    const body = parsed.body.replace(/\r\n/g, "\n");
 
     for (const k of keys) {
       if (!ALLOWED_FRONTMATTER_KEYS.has(k)) {

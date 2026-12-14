@@ -29,15 +29,15 @@ describe("repository validation", () => {
 });
 
 describe("example AGENTS.md", () => {
-  it("maps every skill folder in its Skills (Mandatory) section", () => {
+  it("maps every skill folder in its Skills section", () => {
     const example = readFileSync(new URL("../examples/AGENTS.example.md", import.meta.url), "utf8");
-    const section = example.split(/^## /m).find((s) => s.startsWith("Skills (Mandatory)"));
-    assert.ok(section, 'examples/AGENTS.example.md: missing "## Skills (Mandatory)" section');
+    const section = example.split(/^## /m).find((s) => s.split("\n")[0].trim() === "Skills");
+    assert.ok(section, 'examples/AGENTS.example.md: missing "## Skills" section');
 
     const unmapped = discoverSkills()
       .map((s) => s.dirName)
       .filter((name) => !section.includes(`\`${name}\``));
-    assert.deepEqual(unmapped, [], "skills missing from the Skills (Mandatory) map");
+    assert.deepEqual(unmapped, [], "skills missing from the Skills map");
   });
 });
 
