@@ -47,8 +47,8 @@ Resolve one issue end-to-end without merging the resulting PR.
 
 ### 5. Open PR & Verification Evidence
 1. Push branch and create PR/MR targeting `base-branch`, linking the issue (`Closes`/`Refs` per repo convention).
-2. **Evidence rule**:
-   - **Direct mode**: Attach concrete verification evidence in the PR body (screenshots, video/recording, CLI/API/test logs, or a bundle) from driving the real app, demonstrating **both default/happy-path behavior and key edge cases** against every acceptance criterion.
+2. **Evidence rule**: evidence goes where the project's instructions say (e.g., on the issue, linked from the PR), otherwise in the PR body. Never commit or push evidence files to the repo.
+   - **Direct mode**: Provide concrete verification evidence (screenshots, video/recording, CLI/API/test logs, or a bundle) from driving the real app, demonstrating **both default/happy-path behavior and key edge cases** against every acceptance criterion.
    - **Orchestrated mode**: Include a concise summary of automated tests + real-app smoke check; full integrated evidence artifacts are the orchestrator's responsibility. Still attach any evidence the project's instructions require for this kind of change (e.g., visual comparisons).
 
 ### 6. Monitor PR
