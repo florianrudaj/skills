@@ -43,6 +43,6 @@ Decompose a multi-issue artifact into recursive `orchestrate` (branch) and `solv
 ## 6. Integrate, Clean Up & Verify
 1. When a child PR is green and reviewed: verify acceptance criteria, merge into this orchestrator's branch (request child rebase on non-trivial conflicts), **immediately remove the merged child's worktree & local branch** (`git worktree remove`, `git branch -d`, `git worktree prune`), and launch unblocked wave items.
 2. Once all children are merged, run full build/tests in this orchestrator's worktree and produce **integrated evidence** (screenshots, video, CLI/API/test logs, or bundle) proving **both default flows and edge cases** work end-to-end.
-3. Open integration PR → `target` with child PR summary + evidence and run `babysit-pr`:
+3. Open integration PR → `target` with child PR summary + evidence (stored where the project's instructions say, otherwise in the PR body; never pushed to the repo) and run `babysit-pr`:
    - **Child**: report ready PR + evidence + `worktree-path`/`branch` to `parent-session` (parent cleans up on merge; do not self-merge).
    - **Root**: deliver final PR, evidence, and child links to user (merge to `main` only if approved). Remove own integration worktree & branch once merged.
