@@ -47,7 +47,8 @@ Resolve one issue end-to-end without merging the resulting PR.
 
 ### 5. Open PR & Verification Evidence
 1. Push branch and create PR/MR targeting `base-branch`, linking the issue (`Closes`/`Refs` per repo convention).
-2. **Evidence rule**: evidence goes where the project's instructions say (e.g., on the issue, linked from the PR), otherwise in the PR body. Never commit or push evidence files to the repo.
+2. **Evidence rule**: attach evidence to the PR, unless the project's instructions name another place (e.g., the issue). Never commit or push evidence files to the repo, on any branch.
+   - **On GitHub**: write the PR body in a file that shows each screenshot by its local path (`![what it shows](after.png)`) and pass every file to `gh pr create --body-file <body.md> --attach <after.png> --attach <flow.mp4>`; `gh` uploads them and puts their links into the body. `gh pr edit` and `gh pr comment` take `--attach` too. Needs `gh` 2.99+; takes only images and videos, so paste the part of a log that matters as text.
    - **Direct mode**: Provide concrete verification evidence (screenshots, video/recording, CLI/API/test logs, or a bundle) from driving the real app, demonstrating **both default/happy-path behavior and key edge cases** against every acceptance criterion.
    - **Orchestrated mode**: Include a concise summary of automated tests + real-app smoke check; full integrated evidence artifacts are the orchestrator's responsibility. Still attach any evidence the project's instructions require for this kind of change (e.g., visual comparisons).
 

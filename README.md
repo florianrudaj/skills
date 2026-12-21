@@ -8,7 +8,7 @@ Token-dense, project-agnostic [Agent Skills](https://agentskills.io) for end-to-
 
 | Command / Skill | Purpose |
 |---|---|
-| [`solve`](skills/solve/SKILL.md) | Claim issue (`@me`, In Progress) → clarify ambiguities → implement in dedicated worktree → drive change in real app → `review` → PR (+ evidence if direct) → `babysit-pr` → clean up worktree on merge (never self-merge). |
+| [`solve`](skills/solve/SKILL.md) | Claim issue (`@me`, In Progress) → clarify ambiguities → implement in dedicated worktree → drive change in real app → `review` → PR (+ attached evidence if direct) → `babysit-pr` → clean up worktree on merge (never self-merge). |
 | [`review`](skills/review/SKILL.md) | Parallel specialist code review (bugs, simplification/reuse, performance, security, conventions) with cross-verification to filter false positives. |
 | [`babysit-pr`](skills/babysit-pr/SKILL.md) | Event-driven PR/MR monitor via [`watch-pr.mjs`](skills/babysit-pr/scripts/watch-pr.mjs) (GitHub & GitLab) that wakes on CI pass/fail, conflicts, and reviewer comments, and cleans up the PR worktree on merge. |
 | [`orchestrate`](skills/orchestrate/SKILL.md) | Recursively orchestrate epics/parent issues into parallel child `orchestrate` + `solve` sessions (each in its own worktree) with branch hierarchy, single-point escalation, post-merge worktree cleanup, and final integration evidence. |
@@ -55,6 +55,8 @@ node scripts/install.mjs --global --harness claude,cursor,codex,opencode,gemini
 ## Project Configuration (`AGENTS.md`)
 
 Harnesses inject `AGENTS.md` into context automatically before any skill runs, so the skills stay project-agnostic without wasting tokens re-reading config files. Document your project's tracker, VCS, testing/TDD workflow, and verification/evidence tooling briefly in your repo's `AGENTS.md`.
+
+On GitHub, `solve` and `orchestrate` attach screenshots and videos to the PR with `gh pr create --attach`, which needs `gh` 2.99 or newer. To keep evidence elsewhere, name the place in `AGENTS.md`.
 
 Before a skill is loaded, an agent sees only its name and one-line description, so a detailed brief can tempt it (or a delegated child) to skip the skill. `AGENTS.md` is in context for every agent, which makes it the place to require loading: keep a **Skills** section that maps each kind of work to its skill and tells delegators to name the skill instead of restating its rules.
 

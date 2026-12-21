@@ -25,6 +25,7 @@ Every agent — delegated children included — loads the matching skill **befor
 - **Issue Tracker**: **Linear** via the **Linear MCP** (Team: `<TEAM_KEY>`).
 - **VCS & PRs**: **GitHub**. Prefer `gh` CLI over the GitHub MCP.
 - **Verification & Evidence**: **Playwright** — drive changes in the real running app and capture Playwright screenshots, videos, or traces covering both default flows and edge cases. On the same machine it is possible that other agents are running the app as well. So make sure that there are no port collisions.
+  - **Evidence lives in the PR**: attach screenshots and videos with `gh pr create --attach <file>` (also `gh pr edit` and `gh pr comment`; `gh` 2.99+). It takes only images and videos; paste the part of a log that matters as text. Never push evidence to the repo, on any branch.
 
 ## Engineering Practices: TDD
 Follow strict **Test-Driven Development (Red → Green → Refactor)** for all behavior changes and bug fixes:
