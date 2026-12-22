@@ -12,7 +12,7 @@ metadata:
 
 Create high-signal, agent-ready issues without duplicates or missing dependencies.
 
-## 1. Pre-Creation Checks (Mandatory)
+## 1. Pre-Creation Checks
 Use the project's configured issue tracker (follow project tool preferences).
 1. **Deduplicate**: Search open and recently closed issues by keywords/components. If a duplicate or overlapping issue exists, stop and propose updating, linking, or narrowing scope instead of creating a duplicate.
 2. **Map Dependencies**: Check existing issues and planned siblings for prerequisites (`blocked-by`) and downstream work (`blocks`). Record native tracker links (or explicit `Blocked by: #<id>` lines if unsupported).
@@ -61,7 +61,7 @@ Use the project's configured issue tracker (follow project tool preferences).
 ```
 
 ## 3. Acceptance Criteria Quality Bar
-Every checkbox MUST be objectively verifiable by an autonomous agent (via test, CLI command, API call, or UI inspection).
+Write every checkbox so an autonomous agent can verify it objectively (via test, CLI command, API call, or UI inspection).
 - **Good**: `POST /v1/keys returns 429 with Retry-After header after 60 req/min per tenant.`
 - **Bad**: `Rate limiting works properly and feels responsive.`
 

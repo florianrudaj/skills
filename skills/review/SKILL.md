@@ -38,7 +38,7 @@ If the harness lacks parallel subagent dispatch, execute each lens sequentially 
 - Explicitly ban style nitpicks already enforced by formatters/linters and speculative "might happen" claims without code proof.
 
 ## 3. Cross-Verify & Deduplicate
-Coordinator MUST verify every candidate finding before reporting:
+Verify every candidate finding before reporting:
 1. Open the cited `file:line` and callers/callees to confirm the issue is real, reachable, and not handled elsewhere.
 2. Drop false positives, duplicates across lenses, stylistic preferences, and unverified speculation.
 3. Rank surviving findings:

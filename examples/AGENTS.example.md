@@ -1,9 +1,5 @@
 # Project Agent Instructions
 
-Copy this file to the root of your repository as `AGENTS.md` (and symlink `CLAUDE.md -> AGENTS.md` if needed) and replace the `<placeholders>`. Every harness loads it automatically into context before any skill runs.
-
----
-
 ## Tooling & Workflow
 - **Issue Tracker**: **Linear** via the **Linear MCP** (Team: `<TEAM_KEY>`).
 - **VCS & PRs**: **GitHub**. Prefer `gh` CLI over the GitHub MCP.

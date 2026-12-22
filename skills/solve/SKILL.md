@@ -42,7 +42,7 @@ Resolve one issue end-to-end without merging the resulting PR.
 5. **Drive the real app (mandatory in all modes)**: Run/exercise the change once in the actual running application (real UI, API, or CLI—not mocks alone) across default behavior and edge cases to verify it genuinely works end-to-end.
 
 ### 4. Self-Review
-1. Invoke the `review` skill against `<base-branch>..HEAD`.
+1. Invoke the `review` skill against `<base-branch>...HEAD`.
 2. Address all verified `P0`/`P1` findings (and quick `P2` wins); re-run affected tests.
 
 ### 5. Open PR & Verification Evidence

@@ -13,7 +13,7 @@ metadata:
 Re-orient a context-switching user in under 15 seconds.
 
 ## Rules
-1. **Delta only**: Cover ONLY what changed since the user's last substantive message (never re-summarize earlier history).
+1. **Delta only**: Cover only what changed since the user's last substantive message (never re-summarize earlier history).
 2. **Verify live state first**: Quickly inspect any running background tasks, subagents, open PRs, or pending questions before responding so the brief reflects reality right now.
 3. **No walls of text**: Target <= 18 lines total (expand only if there are many distinct blocking decisions). Zero raw logs, zero code dumps, zero step-by-step narration.
 4. **Make action effortless**: For every needed decision, give crisp options with a `(Recommended)` default so the user can reply in a few words (e.g., `"1A, 2B"`). Include direct links to PRs, issues, previews, or files they need to inspect.

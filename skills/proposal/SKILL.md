@@ -12,7 +12,7 @@ metadata:
 
 Show—don't describe—how a planned feature or UI change will look and feel inside the real product.
 
-## 1. Extract Real Product Design Language (Mandatory)
+## 1. Extract Real Product Design Language
 Before writing HTML, inspect the actual codebase so the mockup is indistinguishable from the real app:
 - Design tokens & styling: CSS variables, Tailwind/theme config, dark/light palettes, radii, shadows, borders, spacing scale, typography/fonts.
 - Real layout & components: navigation shell, headers, buttons, forms, tables, modals, empty states, iconography style, and copy tone.

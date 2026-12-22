@@ -21,7 +21,7 @@ Event-driven PR/MR monitoring loop until CI passes and all actionable feedback i
    `scripts/watch-pr.mjs` (Node.js >= 18, zero dependencies; supports **GitHub** and **GitLab** via `gh`/`glab` CLI or `GITHUB_TOKEN`/`GITLAB_TOKEN`).
 
 ## 2. Monitoring Loop
-Run `watch-pr.mjs` — NEVER use manual `sleep` loops or raw polling commands:
+If the harness has its own PR watcher (e.g., `watch_pull_request` in T3 Code), use that and apply section 3 when it wakes you. Otherwise run `watch-pr.mjs` instead of `sleep` loops or raw polling; it returns only what changed:
 ```bash
 node <skill-dir>/scripts/watch-pr.mjs [pr-ref] [--require-approval] [--ignore-authors <csv>]
 ```
