@@ -36,10 +36,10 @@ Resolve one issue end-to-end without merging the resulting PR.
 
 ### 3. Implement (Isolated Worktree)
 1. **Always** create and work in a dedicated git worktree branched from `base-branch` (default: repo default branch; in orchestrated mode: orchestrator's integration branch). Use native harness worktree isolation if available, else `git worktree add <worktree-path> -b <branch> <base-branch>`. Never edit in the shared root checkout.
-2. Implement strictly within issue scope and acceptance criteria; avoid unrelated refactors.
-3. Add/update unit and integration tests covering happy path and edge cases.
+2. **Test first**: for each behavior change or bug fix, write the smallest unit or integration test that proves the missing behavior or reproduces the bug, run it, and confirm it fails for the expected reason. Cover the happy path and edge cases.
+3. Implement strictly within issue scope and acceptance criteria until those tests pass; avoid unrelated refactors.
 4. Run repo format, lint, typecheck, and test suites; fix all failures.
-5. **Drive the real app (mandatory in all modes)**: Run/exercise the change once in the actual running application (real UI, API, or CLI—not mocks alone) across default behavior and edge cases to verify it genuinely works end-to-end.
+5. **Drive the real app (in all modes)**: Run/exercise the change once in the actual running application (real UI, API, or CLI—not mocks alone) across default behavior and edge cases to verify it genuinely works end-to-end.
 
 ### 4. Self-Review
 1. Invoke the `review` skill against `<base-branch>...HEAD`.
@@ -47,9 +47,10 @@ Resolve one issue end-to-end without merging the resulting PR.
 
 ### 5. Open PR & Verification Evidence
 1. Push branch and create PR/MR targeting `base-branch`, linking the issue (`Closes`/`Refs` per repo convention).
-2. **Evidence rule**:
-   - **Direct mode**: Attach concrete verification evidence in the PR body (screenshots, video/recording, CLI/API/test logs, or a bundle) from driving the real app, demonstrating **both default/happy-path behavior and key edge cases** against every acceptance criterion.
-   - **Orchestrated mode**: Include a concise summary of automated tests + real-app smoke check only; full integrated evidence artifacts are the orchestrator's responsibility.
+2. **Evidence rule**: attach evidence to the PR, unless the project's instructions name another place (e.g., the issue). Never commit or push evidence files to the repo, on any branch.
+   - **On GitHub**: write the PR body in a file that shows each screenshot by its local path (`![what it shows](after.png)`) and pass every file to `gh pr create --body-file <body.md> --attach <after.png> --attach <flow.mp4>`; `gh` uploads them and puts their links into the body. `gh pr edit` and `gh pr comment` take `--attach` too. Needs `gh` 2.99+; takes only images and videos, so paste the part of a log that matters as text.
+   - **Direct mode**: Provide concrete verification evidence (screenshots, video/recording, CLI/API/test logs, or a bundle) from driving the real app, demonstrating **both default/happy-path behavior and key edge cases** against every acceptance criterion.
+   - **Orchestrated mode**: Include a concise summary of automated tests + real-app smoke check; full integrated evidence artifacts are the orchestrator's responsibility. Still attach any evidence the project's instructions require for this kind of change (e.g., visual comparisons).
 
 ### 6. Monitor PR
 - Invoke the `babysit-pr` skill on the opened PR and iterate until CI is green, no merge conflicts remain, and all actionable review comments are addressed.

@@ -15,7 +15,7 @@ Re-orient a context-switching user in under 15 seconds.
 ## Rules
 1. **Delta only**: Cover only what changed since the user's last substantive message (never re-summarize earlier history).
 2. **Verify live state first**: Quickly inspect any running background tasks, subagents, open PRs, or pending questions before responding so the brief reflects reality right now.
-3. **No walls of text**: Target <= 18 lines total (expand only if there are many distinct blocking decisions). Zero raw logs, zero code dumps, zero step-by-step narration.
+3. **No walls of text**: Keep it short enough to read in those 15 seconds; let it grow only for distinct blocking decisions. No raw logs, code dumps, or step-by-step narration.
 4. **Make action effortless**: For every needed decision, give crisp options with a `(Recommended)` default so the user can reply in a few words (e.g., `"1A, 2B"`). Include direct links to PRs, issues, previews, or files they need to inspect.
 
 ## Output Format (Use Exact Sections)
@@ -25,7 +25,7 @@ Re-orient a context-switching user in under 15 seconds.
 
 ### Since your last message
 - **<Done | In progress | Blocked>:** <concise outcome + clickable link if relevant>
-- ... *(max 5 bullets; group related commits/edits into 1 bullet)*
+- ... *(group related commits/edits into one bullet)*
 
 ### Needs your input
 1. **<Short decision/action title>** — <1-line context>

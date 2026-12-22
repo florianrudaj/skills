@@ -29,13 +29,13 @@ Before writing HTML, inspect the actual codebase so the mockup is indistinguisha
   - Subtle numbered hotspots/callouts (toggleable via an `Annotations` switch so users can inspect the clean UI too).
   - Compact SVG flow/state diagrams when explaining multi-step logic or architecture changes.
   - Ultra-short pill badges for trade-offs (e.g., `Low effort`, `Breaks muscle memory`, `Scales to 100+ items`).
-- End with a tight **Decision Matrix** (<= 4 rows: Option, Best for, Key trade-off) so the user can pick in seconds.
+- End with a tight **Decision Matrix** (one row per option: Option, Best for, Key trade-off) so the user can pick in seconds.
 
 ## 4. Build & Deliver
 1. Output a **single self-contained HTML file** (inline `<style>` and `<script>`, zero build step, no external server required).
    - Reuse real static assets/icons inline (SVG) where helpful; use realistic domain data (never `Lorem ipsum` or `Item 1`).
    - Support responsive width cleanly (desktop + narrow viewport if relevant).
-2. Save to a non-polluting location (e.g., `.tmp/proposals/<slug>.html` or project scratch dir—never commit to tracked source unless asked).
+2. Save it where git won't pick it up: the session's scratch directory, or a path `.gitignore` covers. Never commit it to tracked source unless asked.
 3. **Presentation**:
    - If the active harness provides an inline HTML preview/render tool, preview and render it directly in the thread (obeying the harness's layout rules).
    - Otherwise, report the exact file path and a 2-line guide to the options included so the user can open it directly in their browser.
