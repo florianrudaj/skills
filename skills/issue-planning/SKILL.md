@@ -62,7 +62,7 @@ Use the project's configured issue tracker (follow project tool preferences).
 ```
 
 ## 3. Acceptance Criteria Quality Bar
-Every checkbox MUST be objectively verifiable by an autonomous agent (via test, CLI command, API call, or UI inspection).
+Write every checkbox so an autonomous agent can verify it objectively (via test, CLI command, API call, or UI inspection).
 - **Good**: `POST /v1/keys returns 429 with Retry-After header after 60 req/min per tenant.`
 - **Bad**: `Rate limiting works properly and feels responsive.`
 

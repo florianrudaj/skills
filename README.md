@@ -60,7 +60,7 @@ On GitHub, `solve` and `orchestrate` attach screenshots and videos to the PR wit
 
 Before a skill is loaded, an agent sees only its name and one-line description, so a detailed brief can tempt it (or a delegated child) to skip the skill. `AGENTS.md` is in context for every agent, which makes it the place to require loading: keep a **Skills** section that maps each kind of work to its skill and tells delegators to name the skill instead of restating its rules.
 
-See [`examples/AGENTS.example.md`](examples/AGENTS.example.md) for a ready-to-copy template with that **Skills** map, configured for **Linear (via Linear MCP)**, **GitHub**, **Playwright** evidence, and **TDD**.
+See [`examples/AGENTS.example.md`](examples/AGENTS.example.md) for a template with that **Skills** map, configured for **Linear (via Linear MCP)**, **GitHub**, **Playwright** evidence, and **TDD**. Copy it to your repo root as `AGENTS.md` (symlink `CLAUDE.md -> AGENTS.md` if needed) and replace the `<placeholders>`.
 
 ## PR Watcher Script (`watch-pr.mjs`)
 

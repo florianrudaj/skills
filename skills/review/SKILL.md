@@ -39,7 +39,7 @@ If the harness lacks parallel subagent dispatch, execute each lens sequentially 
 - Ask for coverage: report every issue found, including uncertain or low-severity ones, with its confidence and severity; step 3 verifies and filters them. Leave out style points the formatter and linter already enforce.
 
 ## 3. Cross-Verify & Deduplicate
-Coordinator MUST verify every candidate finding before reporting:
+Verify every candidate finding before reporting:
 1. Open the cited `file:line` and callers/callees to confirm the issue is real, reachable, and not handled elsewhere.
 2. Drop false positives, duplicates across lenses, stylistic preferences, and unverified speculation.
 3. Rank surviving findings:

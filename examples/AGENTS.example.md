@@ -1,9 +1,5 @@
 # Project Agent Instructions
 
-Copy this file to the root of your repository as `AGENTS.md` (and symlink `CLAUDE.md -> AGENTS.md` if needed) and replace the `<placeholders>`. Every harness loads it automatically into context before any skill runs.
-
----
-
 ## Skills
 Every agent — delegated children included — loads the matching skill **before the first action of that kind**, even when a brief already lists the steps or the content is already drafted. The skill list shows only a name and one line; the rules live in the skill body, and a detailed brief does not replace them.
 
