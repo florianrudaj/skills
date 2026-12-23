@@ -11,8 +11,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { discoverSkills, installSkills } from "../scripts/install.mjs";
 import { validateRepo } from "../scripts/validate.mjs";
 
@@ -68,6 +69,29 @@ describe("example AGENTS.md", () => {
       .map((s) => s.dirName)
       .filter((name) => !section.includes(`\`${name}\``));
     assert.deepEqual(unmapped, [], "skills missing from the Skills map");
+  });
+});
+
+describe("READMEs", () => {
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const readmes = ["README.md", ...EXPECTED_SKILLS.map((name) => `skills/${name}/README.md`)];
+  const links = readmes.flatMap((file) => {
+    const text = readFileSync(join(root, file), "utf8").replace(/^```[\s\S]*?^```/gm, "");
+    return [...text.matchAll(/\]\(([^)\s]+)\)|(?:src|srcset|href)="([^"]+)"/g)]
+      .map(([, markdown, html]) => markdown ?? html)
+      .filter((target) => !/^(https?:|#)/.test(target))
+      .map((target) => ({ file, target, path: resolve(root, dirname(file), target.split("#")[0]) }));
+  });
+
+  it("link only to files that exist", () => {
+    const broken = links.filter(({ path }) => !existsSync(path)).map(({ file, target }) => `${file}: ${target}`);
+    assert.deepEqual(broken, []);
+  });
+
+  it("show every picture in assets/scenes", () => {
+    const shown = new Set(links.map(({ path }) => path));
+    const unused = readdirSync(join(root, "assets", "scenes")).filter((f) => !shown.has(join(root, "assets", "scenes", f)));
+    assert.deepEqual(unused, []);
   });
 });
 

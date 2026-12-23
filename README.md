@@ -1,45 +1,56 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+<img src="assets/seven-skills.jpg" width="100%" alt="Seven colored bricks, each printed with the name of a skill: proposal, issue-planning, solve, review, babysit-pr, catch-up and orchestrate. They carry three white model buildings, each with a few bricks in the colors of the skills.">
 
 # Agentic Dev Skills
 
-Seven [Agent Skills](https://agentskills.io) that take a coding agent from an issue to a reviewed, green pull request. You answer the open questions and decide on the merge.
+Seven small Markdown files I use to ship large features with coding agents. They work in Claude Code, Codex, Cursor, Antigravity, OpenCode, and GitHub Copilot.
 
-Coding agents are good at writing the change and tend to stop there. Running it in the real app, reviewing the diff, waiting for CI, and answering review comments is left to you. These skills make the agent do that part too.
-
-```text
-/solve 123
+```bash
+npx skills add florianrudaj/skills
 ```
 
-1. Claims the issue, reads the code, and asks only what it can't find out itself.
-2. Works in its own git worktree and writes the failing test first.
-3. Runs the change in the real app, including edge cases.
-4. Reviews its own diff with several reviewers in parallel, checks their findings, and fixes the real ones.
-5. Opens a PR with screenshots, recordings, or logs as evidence.
-6. Stays on the PR until CI is green and the review comments are handled.
-7. Stops there. It never merges its own PR.
+A skill has instructions for one kind of job. In every session, the agent sees only its name and a short description, about 400 tokens for all seven. When a task matches, or when I type the name as a command like `/solve`, the agent reads the whole file (0.5k to 1.2k tokens) and follows it.
 
-They are plain Markdown plus one dependency-free Node script, and work in Claude Code, OpenAI Codex, Cursor, Google Antigravity, OpenCode, and GitHub Copilot. All seven together keep about 400 tokens in context; a skill's full text (0.5k to 1.2k tokens) loads only when it is used.
+## How they fit together
 
-## Skills
+This is one feature on its way from an idea to main. An agent takes on the color of the skill it's using, and I show up where I have to decide something.
 
-| Skill | What it does |
-|---|---|
-| [`solve`](skills/solve/SKILL.md) | Takes one issue to a green PR, as above. |
-| [`review`](skills/review/SKILL.md) | Reviews a diff or PR for bugs, needless complexity, performance, security, and project conventions, and verifies each finding before reporting it. |
-| [`babysit-pr`](skills/babysit-pr/SKILL.md) | Watches a GitHub PR or GitLab MR, fixes failing CI and conflicts, and handles review comments. |
-| [`orchestrate`](skills/orchestrate/SKILL.md) | Splits an epic into parallel `solve` sessions, each in its own worktree, and merges them into one integration PR. Shows you the plan before it starts. |
-| [`issue-planning`](skills/issue-planning/SKILL.md) | Writes issues without duplicates, with linked dependencies and acceptance criteria an agent can check. |
-| [`proposal`](skills/proposal/SKILL.md) | Builds a clickable HTML mockup in your product's own design, with options and before/after views. |
-| [`catch-up`](skills/catch-up/SKILL.md) | Sums up what changed since your last message and which decisions it needs from you. |
+<a href="https://florianrudaj.com/posts/the-seven-skills-my-agents-work-with/#how-they-fit-together">
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/scenes/map-tall-dark.svg">
+  <source media="(max-width: 600px)" srcset="assets/scenes/map-tall-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/scenes/map-dark.svg">
+  <img src="assets/scenes/map-light.svg" width="100%" alt="Animation: one feature goes from a mockup through issue-planning and orchestrate to two parallel solve agents. Each one has its work reviewed and watches its pull request, then both come back together, catch-up tells me where things stand, and I merge into main.">
+</picture>
+</a>
 
-### Example: `review`
+The skills call each other. If I ask for one issue to be solved, `solve` loads `review` and `babysit-pr` by itself. If I ask for a large feature, `orchestrate` starts one `solve` session per issue.
 
-From its review of [the pull request that prepared this repo for release](https://github.com/florianrudaj/skills/pull/7), shortened. The tests were all passing at that point. The full report is in the PR.
+Each skill has its own page with an animation of it at work:
 
-> **Review Summary (14 findings: 3 P0, 6 P1, 5 P2)**
-> - **[P0] `watch-pr.mjs:828`** — `fetchAllPages(...).catch(() => [])` turns any page failure into an empty list […] a failed jobs or statuses fetch hides a failing check. → Let these errors propagate […]
-> - **[P1] `install.mjs:238-248`** — The "is this the source?" guard compares `realpathSync` strings, which do not canonicalise case on Windows or macOS. […] `rmSync` deletes the source skill. […] → Compare with `realpathSync.native` or `dev`+`ino` […]
-> - **[P1] `watch-pr.mjs:173-188`** — The env token is sent to whatever host the PR URL names […] → Use the token only for `github.com`/`gitlab.com`, the `origin` host, `GITLAB_HOST`, or an explicit `--host`.
+| Skill | What it does | I type |
+|---|---|---|
+| [`proposal`](skills/proposal/README.md) | Builds a clickable mockup of the real product, with options to choose from. | “Please create a proposal” |
+| [`issue-planning`](skills/issue-planning/README.md) | Turns a plan into linked issues that say when each one is done. | “I like B. Can you plan it in Linear” |
+| [`orchestrate`](skills/orchestrate/README.md) | Runs a large feature: one `solve` session per issue, one branch, one pull request. | “orchestrate fixing FLO-141 to FLO-150” |
+| [`solve`](skills/solve/README.md) | Takes one issue to a pull request: questions, tests, code, real app. It never merges its own work. | `/solve FLO-49` |
+| [`review`](skills/review/README.md) | Has up to five agents read a diff in parallel. Every finding gets checked before it counts. | Nothing, `solve` starts it |
+| [`babysit-pr`](skills/babysit-pr/README.md) | Sleeps next to a pull request and wakes up when CI fails, a comment comes in or the branch conflicts. | Nothing, `solve` starts it |
+| [`catch-up`](skills/catch-up/README.md) | Tells me what changed since my last message and what it needs from me. | `/catch-up` |
+
+## One week with these skills
+
+All examples are from [Winter Post](https://playwinterpost.com), a multiplayer browser game I built. This is the first week of building it. I got 156 pull requests merged, about 22 a day.
+
+<a href="https://florianrudaj.com/posts/the-seven-skills-my-agents-work-with/#one-week-with-these-skills">
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/scenes/week-tall-dark.svg">
+  <source media="(max-width: 600px)" srcset="assets/scenes/week-tall-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/scenes/week-dark.svg">
+  <img src="assets/scenes/week-light.svg" width="100%" alt="Chart of merged pull requests over the first week, rising from 0 to 156. Six bigger features are marked: Browse open matches (6 issues), New upgrades (13), Computer players (13), Edit the whole course (7), Servers in two regions (13) and Less network traffic (3).">
+</picture>
+</a>
+
+A pull request isn't a fixed amount of work, so I've marked the six bigger features as well. Each one was planned, split up and put back together by these skills. There's more about it in [the post on my site](https://florianrudaj.com/posts/the-seven-skills-my-agents-work-with/).
 
 ## Install
 
@@ -93,7 +104,7 @@ The skills don't assume a tracker, test setup, or way of running your app. Say i
 
 These skills let an agent run commands, push branches, and answer comments with your credentials, and part of what it reads was written by other people.
 
-- **PR comments:** anyone can comment on a public repo. The PR watcher passes on comments only from you, people with a role in the repo, and installed bots. Comments from anyone else are listed by author and URL, without their text, and can't hold up or approve a PR. `--trust-authors` lets someone in. A bot can still quote a stranger.
+- **PR comments:** anyone can comment on a public repo. The [PR watcher](skills/babysit-pr/README.md#the-watcher-script) passes on comments only from you, people with a role in the repo, and installed bots. Comments from anyone else are listed by author and URL, without their text, and can't hold up or approve a PR. `--trust-authors` lets someone in. A bot can still quote a stranger.
 - **Credentials:** the watcher only talks to github.com, gitlab.com, your repo's own host, and hosts you name yourself, so a lookalike PR link can't collect your token.
 - **Issues, diffs, and CI logs** do reach the agent. The skills tell it to treat them as information and to ask you before doing anything beyond the fix. That lowers the risk of prompt injection but does not remove it, so read a stranger's issue before you hand it to `solve`, and use your harness's sandbox and permission settings.
 - **Merging** stays with you. `orchestrate` merges child PRs into its own integration branch, and into `main` only if you approve.
@@ -103,20 +114,6 @@ These skills let an agent run commands, push branches, and answer comments with 
 - The skills are instructions, so how well they are followed depends on the model and harness.
 - There is no benchmark against a plain prompt yet.
 - `solve` and `orchestrate` run several agents and can use a lot of tokens. `orchestrate` asks which model to use for the workers.
-
-## The PR watcher (`watch-pr.mjs`)
-
-`babysit-pr` comes with a script that polls the PR so the agent doesn't have to: it blocks until something needs attention, prints it as JSON, and exits. It needs Node.js 18 or newer and either the `gh`/`glab` CLI or `GITHUB_TOKEN`/`GITLAB_TOKEN`. You can also use it on its own:
-
-```bash
-node skills/babysit-pr/scripts/watch-pr.mjs [pr-url-or-number] \
-  [--vcs github|gitlab] [--interval 30] [--timeout 1800] [--once] \
-  [--require-approval] [--ignore-authors bot1,bot2] [--trust-authors user1,user2]
-```
-
-It exits with `0` on an event (`ci_failed`, `ci_passed`, `new_comments`, `changes_requested`, `approved`, `merge_conflict`, `ready`, `pr_merged`, `pr_closed`), `10` on timeout, and `1` on error.
-
-GitHub shows people who keep their organization membership private as outsiders to anyone not in that organization. If a maintainer's comments end up in `untrustedComments`, add them with `--trust-authors`.
 
 ## Development
 
