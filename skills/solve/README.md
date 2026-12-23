@@ -2,14 +2,15 @@
 
 The agent takes one issue to a finished pull request. Questions come before the code, tests come before the implementation, and before it calls anything done it has to use the running app to check that the change works end to end.
 
+<p>
 <a href="https://florianrudaj.com/posts/the-seven-skills-my-agents-work-with/#solve">
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/scenes/solve-tall-dark.svg">
-  <source media="(max-width: 600px)" srcset="../../assets/scenes/solve-tall-light.svg">
+  <source media="(max-width: 600px)" srcset="../../assets/scenes/solve-tall.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/scenes/solve-dark.svg">
   <img src="../../assets/scenes/solve-light.svg" width="100%" alt="Animation: the agent takes an issue onto its own branch, asks me a question, writes failing tests, implements until they pass, plays the feature in three browsers, has the change reviewed, and opens a pull request without merging it.">
 </picture>
 </a>
+</p>
 
 | I type | I get | It won't |
 |---|---|---|

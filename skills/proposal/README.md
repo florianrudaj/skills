@@ -2,14 +2,15 @@
 
 The agent builds a clickable mockup out of the real product, usually with two or three options, so I have something concrete to choose from.
 
+<p>
 <a href="https://florianrudaj.com/posts/the-seven-skills-my-agents-work-with/#proposal">
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/scenes/proposal-tall-dark.svg">
-  <source media="(max-width: 600px)" srcset="../../assets/scenes/proposal-tall-light.svg">
+  <source media="(max-width: 600px)" srcset="../../assets/scenes/proposal-tall.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/scenes/proposal-dark.svg">
   <img src="../../assets/scenes/proposal-light.svg" width="100%" alt="Animation: I ask for a way to find matches without a room code. The agent builds three versions of the real start screen, I click through them and pick B.">
 </picture>
 </a>
+</p>
 
 | I type | I get | It won't |
 |---|---|---|

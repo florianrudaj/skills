@@ -2,14 +2,15 @@
 
 Up to five reviewers read the same diff in parallel, each looking for one kind of problem: bugs, simplification, performance, security, and project conventions. The agent that started them then checks every finding in the code and throws out what isn't real.
 
+<p>
 <a href="https://florianrudaj.com/posts/the-seven-skills-my-agents-work-with/#review">
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/scenes/review-tall-dark.svg">
-  <source media="(max-width: 600px)" srcset="../../assets/scenes/review-tall-light.svg">
+  <source media="(max-width: 600px)" srcset="../../assets/scenes/review-tall.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/scenes/review-dark.svg">
   <img src="../../assets/scenes/review-light.svg" width="100%" alt="Animation: five agents read the same change in parallel, one each for bugs, simplification, performance, security and conventions. The main agent checks their findings in the code, drops one that isn't real, and the rest gets fixed.">
 </picture>
 </a>
+</p>
 
 | I type | I get | It won't |
 |---|---|---|

@@ -14,41 +14,43 @@ A skill has instructions for one kind of job. In every session, the agent sees o
 
 This is one feature on its way from an idea to main. An agent takes on the color of the skill it's using, and I show up where I have to decide something.
 
+<p>
 <a href="https://florianrudaj.com/posts/the-seven-skills-my-agents-work-with/#how-they-fit-together">
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/scenes/map-tall-dark.svg">
-  <source media="(max-width: 600px)" srcset="assets/scenes/map-tall-light.svg">
+  <source media="(max-width: 600px)" srcset="assets/scenes/map-tall.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/scenes/map-dark.svg">
   <img src="assets/scenes/map-light.svg" width="100%" alt="Animation: one feature goes from a mockup through issue-planning and orchestrate to two parallel solve agents. Each one has its work reviewed and watches its pull request, then both come back together, catch-up tells me where things stand, and I merge into main.">
 </picture>
 </a>
+</p>
 
 The skills call each other. If I ask for one issue to be solved, `solve` loads `review` and `babysit-pr` by itself. If I ask for a large feature, `orchestrate` starts one `solve` session per issue.
 
 Each skill has its own page with an animation of it at work:
 
-| Skill | What it does | I type |
-|---|---|---|
-| [`proposal`](skills/proposal/README.md) | Builds a clickable mockup of the real product, with options to choose from. | “Please create a proposal” |
-| [`issue-planning`](skills/issue-planning/README.md) | Turns a plan into linked issues that say when each one is done. | “I like B. Can you plan it in Linear” |
-| [`orchestrate`](skills/orchestrate/README.md) | Runs a large feature: one `solve` session per issue, one branch, one pull request. | “orchestrate fixing FLO-141 to FLO-150” |
-| [`solve`](skills/solve/README.md) | Takes one issue to a pull request: questions, tests, code, real app. It never merges its own work. | `/solve FLO-49` |
-| [`review`](skills/review/README.md) | Has up to five agents read a diff in parallel. Every finding gets checked before it counts. | Nothing, `solve` starts it |
-| [`babysit-pr`](skills/babysit-pr/README.md) | Sleeps next to a pull request and wakes up when CI fails, a comment comes in or the branch conflicts. | Nothing, `solve` starts it |
-| [`catch-up`](skills/catch-up/README.md) | Tells me what changed since my last message and what it needs from me. | `/catch-up` |
+| Skill | What it does |
+|---|---|
+| [`proposal`](skills/proposal/README.md) | Builds a clickable mockup of the real product, with options to choose from. |
+| [`issue-planning`](skills/issue-planning/README.md) | Turns a plan into linked issues that say when each one is done. |
+| [`orchestrate`](skills/orchestrate/README.md) | Runs a large feature: one `solve` session per issue, one branch, one pull request. |
+| [`solve`](skills/solve/README.md) | Takes one issue to a pull request: questions, tests, code, real app. It never merges its own work. |
+| [`review`](skills/review/README.md) | Has up to five agents read a diff in parallel. Every finding gets checked before it counts. |
+| [`babysit-pr`](skills/babysit-pr/README.md) | Sleeps next to a pull request and wakes up when CI fails, a comment comes in or the branch conflicts. |
+| [`catch-up`](skills/catch-up/README.md) | Tells me what changed since my last message and what it needs from me. |
 
 ## One week with these skills
 
 All examples are from [Winter Post](https://playwinterpost.com), a multiplayer browser game I built. This is the first week of building it. I got 156 pull requests merged, about 22 a day.
 
+<p>
 <a href="https://florianrudaj.com/posts/the-seven-skills-my-agents-work-with/#one-week-with-these-skills">
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/scenes/week-tall-dark.svg">
-  <source media="(max-width: 600px)" srcset="assets/scenes/week-tall-light.svg">
+  <source media="(max-width: 600px)" srcset="assets/scenes/week-tall.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/scenes/week-dark.svg">
   <img src="assets/scenes/week-light.svg" width="100%" alt="Chart of merged pull requests over the first week, rising from 0 to 156. Six bigger features are marked: Browse open matches (6 issues), New upgrades (13), Computer players (13), Edit the whole course (7), Servers in two regions (13) and Less network traffic (3).">
 </picture>
 </a>
+</p>
 
 A pull request isn't a fixed amount of work, so I've marked the six bigger features as well. Each one was planned, split up and put back together by these skills. There's more about it in [the post on my site](https://florianrudaj.com/posts/the-seven-skills-my-agents-work-with/).
 

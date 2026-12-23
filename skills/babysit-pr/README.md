@@ -2,14 +2,15 @@
 
 The agent goes to sleep on an open pull request and wakes up when CI fails, a comment comes in or the branch conflicts. Then it fixes the cause and goes back to sleep.
 
+<p>
 <a href="https://florianrudaj.com/posts/the-seven-skills-my-agents-work-with/#babysit-pr">
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/scenes/babysit-pr-tall-dark.svg">
-  <source media="(max-width: 600px)" srcset="../../assets/scenes/babysit-pr-tall-light.svg">
+  <source media="(max-width: 600px)" srcset="../../assets/scenes/babysit-pr-tall.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/scenes/babysit-pr-dark.svg">
   <img src="../../assets/scenes/babysit-pr-light.svg" width="100%" alt="Animation: the agent sleeps next to a pull request while three checks run. The unit tests fail, it wakes up, finds a timer that goes off a fraction early, fixes it, and goes back to sleep until everything is green.">
 </picture>
 </a>
+</p>
 
 | I type | I get | It won't |
 |---|---|---|

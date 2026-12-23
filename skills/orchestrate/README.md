@@ -2,14 +2,15 @@
 
 One agent runs a large feature. It plans the order, starts a `solve` session per issue in its own worktree, answers their questions and merges their work into one branch.
 
+<p>
 <a href="https://florianrudaj.com/posts/the-seven-skills-my-agents-work-with/#orchestrate">
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../../assets/scenes/orchestrate-tall-dark.svg">
-  <source media="(max-width: 600px)" srcset="../../assets/scenes/orchestrate-tall-light.svg">
+  <source media="(max-width: 600px)" srcset="../../assets/scenes/orchestrate-tall.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/scenes/orchestrate-dark.svg">
   <img src="../../assets/scenes/orchestrate-light.svg" width="100%" alt="Animation: after I approve the plan, a main agent sends out one agent per issue in four waves, merges their work into a shared branch, plays the whole feature, and opens one pull request.">
 </picture>
 </a>
+</p>
 
 | I type | I get | It won't |
 |---|---|---|
