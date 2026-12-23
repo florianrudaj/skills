@@ -23,6 +23,8 @@ const ALLOWED_FRONTMATTER_KEYS = new Set([
   "allowed-tools",
 ]);
 
+const PLUGIN_COMPONENT_KEYS = ["skills", "commands", "agents", "hooks", "mcpServers", "lspServers"];
+
 const MAX_DESC_CHARS = 400;
 const MAX_BODY_LINES = 180;
 const MAX_BODY_EST_TOKENS = 1500;
@@ -188,6 +190,13 @@ export function validateRepo(rootDir = REPO_ROOT) {
       if (!p.name || !/^[a-z0-9-]+$/.test(p.name)) {
         errors.push(".claude-plugin/plugin.json: invalid or missing kebab-case name");
       }
+      const packageJsonPath = join(rootDir, "package.json");
+      if (existsSync(packageJsonPath)) {
+        const { version } = JSON.parse(readFileSync(packageJsonPath, "utf8"));
+        if (p.version !== version) {
+          errors.push(`.claude-plugin/plugin.json: version ${p.version} differs from package.json (${version})`);
+        }
+      }
     } catch (err) {
       errors.push(`.claude-plugin/plugin.json: invalid JSON (${err.message})`);
     }
@@ -198,6 +207,16 @@ export function validateRepo(rootDir = REPO_ROOT) {
     try {
       const mp = JSON.parse(readFileSync(marketplacePath, "utf8"));
       for (const plugin of mp.plugins || []) {
+        // Claude Code installs such a plugin but then refuses to load it ("conflicting manifests").
+        const components = PLUGIN_COMPONENT_KEYS.filter((k) => k in plugin);
+        const hasOwnManifest =
+          typeof plugin.source === "string" &&
+          existsSync(resolve(rootDir, plugin.source, ".claude-plugin", "plugin.json"));
+        if (plugin.strict === false && components.length > 0 && hasOwnManifest) {
+          errors.push(
+            `.claude-plugin/marketplace.json: "${plugin.name}" has its own plugin.json, so with "strict": false it can't set ${components.join(", ")}`
+          );
+        }
         for (const relSkill of plugin.skills || []) {
           const full = resolve(rootDir, relSkill, "SKILL.md");
           if (!existsSync(full)) {
