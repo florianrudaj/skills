@@ -36,6 +36,15 @@ const GL_PENDING_STATUSES = new Set([
   "scheduled",
 ]);
 
+// Who may steer the agent. On a public repo anyone can comment, so only people with a role in the
+// repo (and bots, which need to be installed on it) count; see classifyGitHubAuthor.
+const GH_TRUSTED_ASSOCIATIONS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+const GL_DEVELOPER_ACCESS = 30;
+
+const PAGE_SIZE = 100;
+const MAX_PAGES = 50;
+const MAX_UNTRUSTED_LISTED = 10;
+
 export function parseArgs(argv) {
   const opts = {
     prRef: null,
@@ -49,6 +58,7 @@ export function parseArgs(argv) {
     reset: false,
     stateFile: null,
     ignoreAuthors: [],
+    trustAuthors: [],
     requireApproval: false,
     includeSelf: false,
     help: false,
@@ -81,11 +91,9 @@ export function parseArgs(argv) {
     } else if (arg === "--grace") {
       opts.grace = Number(argv[++i]);
     } else if (arg === "--ignore-authors") {
-      const val = argv[++i] ?? "";
-      opts.ignoreAuthors = val
-        .split(",")
-        .map((s) => s.trim().toLowerCase())
-        .filter(Boolean);
+      opts.ignoreAuthors = parseLoginCsv(argv[++i]);
+    } else if (arg === "--trust-authors") {
+      opts.trustAuthors = parseLoginCsv(argv[++i]);
     } else if (!arg.startsWith("-") && !opts.prRef) {
       opts.prRef = arg;
     } else {
@@ -107,6 +115,13 @@ export function parseArgs(argv) {
   }
 
   return opts;
+}
+
+function parseLoginCsv(value) {
+  return (value ?? "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
 }
 
 export function parseRemoteUrl(remoteUrl) {
@@ -229,6 +244,18 @@ async function httpJson(url, headers = {}, method = "GET", body = undefined) {
   return res.json();
 }
 
+/** Fetches every page of a REST list. Reading only the first would miss late failures and comments. */
+export async function fetchAllPages(request, endpoint, pick = (res) => res) {
+  const items = [];
+  const sep = endpoint.includes("?") ? "&" : "?";
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const batch = pick(await request(`${endpoint}${sep}per_page=${PAGE_SIZE}&page=${page}`)) || [];
+    items.push(...batch);
+    if (batch.length < PAGE_SIZE) return items;
+  }
+  throw new Error(`More than ${MAX_PAGES * PAGE_SIZE} items at ${endpoint}; refusing to report a partial state.`);
+}
+
 // ============================================================================
 // GitHub Provider
 // ============================================================================
@@ -313,6 +340,14 @@ async function detectGitHubPrId(host, repo, branch) {
   return String(prs[0].number);
 }
 
+/** "trusted": has a role in the repo. "bot": an app. "untrusted": anyone else, e.g. a passer-by. */
+function classifyGitHubAuthor(item, viewer, trustAuthors) {
+  const login = (item.user?.login || "").toLowerCase();
+  if (login && (login === viewer?.toLowerCase() || trustAuthors.includes(login))) return "trusted";
+  if (GH_TRUSTED_ASSOCIATIONS.has(item.author_association)) return "trusted";
+  return item.user?.type === "Bot" ? "bot" : "untrusted";
+}
+
 export function normalizeGitHubSnapshot({
   host = "github.com",
   repo,
@@ -325,6 +360,7 @@ export function normalizeGitHubSnapshot({
   threadResolutionMap = new Map(),
   reviewDecision = null,
   viewer = null,
+  trustAuthors = [],
 }) {
   // Deduplicate check runs by name, keeping highest id (latest rerun)
   const latestChecks = new Map();
@@ -403,6 +439,7 @@ export function normalizeGitHubSnapshot({
       id: `rc:${c.id}`,
       kind: "review_comment",
       author: c.user?.login || "unknown",
+      trust: classifyGitHubAuthor(c, viewer, trustAuthors),
       body: truncate(c.body || "", 600),
       path: c.path || null,
       line: c.line ?? c.original_line ?? null,
@@ -416,6 +453,7 @@ export function normalizeGitHubSnapshot({
       id: `ic:${c.id}`,
       kind: "issue_comment",
       author: c.user?.login || "unknown",
+      trust: classifyGitHubAuthor(c, viewer, trustAuthors),
       body: truncate(c.body || "", 600),
       path: null,
       line: null,
@@ -430,16 +468,20 @@ export function normalizeGitHubSnapshot({
     .map((r) => ({
       id: `rev:${r.id}`,
       author: r.user?.login || "unknown",
+      trust: classifyGitHubAuthor(r, viewer, trustAuthors),
       state: r.state,
       body: truncate(r.body || "", 600),
       submittedAt: r.submitted_at || "",
+      url: r.html_url || null,
     }));
 
-  // Derive fallback reviewDecision if GraphQL wasn't available
+  // Derive the decision if GitHub gives none (no required reviews, or GraphQL unavailable).
+  // Anyone can submit an approving review on a public repo, so strangers' reviews don't count.
   let derivedDecision = reviewDecision;
   if (!derivedDecision && normalizedReviews.length > 0) {
     const latestByAuthor = new Map();
     for (const r of normalizedReviews) {
+      if (r.trust === "untrusted") continue;
       if (r.state === "APPROVED" || r.state === "CHANGES_REQUESTED") {
         latestByAuthor.set(r.author, r.state);
       }
@@ -471,17 +513,21 @@ export function normalizeGitHubSnapshot({
   };
 }
 
-async function fetchGitHubSnapshot({ host = "github.com", repo, id }) {
+export async function fetchGitHubSnapshot(
+  { host = "github.com", repo, id },
+  { trustAuthors = [], request = ghRequest } = {}
+) {
   const [owner, name] = repo.split("/");
-  const pr = await ghRequest(`/repos/${repo}/pulls/${id}`, host);
+  const get = (endpoint) => request(endpoint, host);
+  const pr = await get(`/repos/${repo}/pulls/${id}`);
   const sha = pr.head?.sha;
 
-  const [checkRunsRes, commitStatus, reviews, reviewComments, issueComments] = await Promise.all([
-    sha ? ghRequest(`/repos/${repo}/commits/${sha}/check-runs?per_page=100`, host) : Promise.resolve({ check_runs: [] }),
-    sha ? ghRequest(`/repos/${repo}/commits/${sha}/status`, host).catch(() => null) : Promise.resolve(null),
-    ghRequest(`/repos/${repo}/pulls/${id}/reviews?per_page=100`, host),
-    ghRequest(`/repos/${repo}/pulls/${id}/comments?per_page=100`, host),
-    ghRequest(`/repos/${repo}/issues/${id}/comments?per_page=100`, host),
+  const [checkRuns, statuses, reviews, reviewComments, issueComments] = await Promise.all([
+    sha ? fetchAllPages(get, `/repos/${repo}/commits/${sha}/check-runs`, (res) => res?.check_runs) : [],
+    sha ? fetchAllPages(get, `/repos/${repo}/commits/${sha}/status`, (res) => res?.statuses).catch(() => []) : [],
+    fetchAllPages(get, `/repos/${repo}/pulls/${id}/reviews`),
+    fetchAllPages(get, `/repos/${repo}/pulls/${id}/comments`),
+    fetchAllPages(get, `/repos/${repo}/issues/${id}/comments`),
   ]);
 
   // Fetch thread resolution + reviewDecision + viewer via GraphQL (best-effort)
@@ -489,15 +535,18 @@ async function fetchGitHubSnapshot({ host = "github.com", repo, id }) {
   let reviewDecision = null;
   let viewer = null;
   try {
-    const gql = await ghRequest(null, host, {
-      graphql: true,
-      body: {
-        query: `query($owner:String!,$name:String!,$num:Int!){
+    let after = null;
+    do {
+      const gql = await request(null, host, {
+        graphql: true,
+        body: {
+          query: `query($owner:String!,$name:String!,$num:Int!,$after:String){
           viewer { login }
           repository(owner:$owner,name:$name){
             pullRequest(number:$num){
               reviewDecision
-              reviewThreads(first:100){
+              reviewThreads(first:100,after:$after){
+                pageInfo{ hasNextPage endCursor }
                 nodes{
                   isResolved
                   isOutdated
@@ -507,18 +556,21 @@ async function fetchGitHubSnapshot({ host = "github.com", repo, id }) {
             }
           }
         }`,
-        variables: { owner, name, num: Number(id) },
-      },
-    });
-    viewer = gql?.data?.viewer?.login || null;
-    const prNode = gql?.data?.repository?.pullRequest;
-    reviewDecision = prNode?.reviewDecision || null;
-    for (const thread of prNode?.reviewThreads?.nodes || []) {
-      const resolved = Boolean(thread.isResolved || thread.isOutdated);
-      for (const c of thread.comments?.nodes || []) {
-        if (c.databaseId != null) threadResolutionMap.set(c.databaseId, resolved);
+          variables: { owner, name, num: Number(id), ...(after ? { after } : {}) },
+        },
+      });
+      viewer = gql?.data?.viewer?.login || null;
+      const prNode = gql?.data?.repository?.pullRequest;
+      reviewDecision = prNode?.reviewDecision || null;
+      for (const thread of prNode?.reviewThreads?.nodes || []) {
+        const resolved = Boolean(thread.isResolved || thread.isOutdated);
+        for (const c of thread.comments?.nodes || []) {
+          if (c.databaseId != null) threadResolutionMap.set(c.databaseId, resolved);
+        }
       }
-    }
+      const pageInfo = prNode?.reviewThreads?.pageInfo;
+      after = pageInfo?.hasNextPage ? pageInfo.endCursor : null;
+    } while (after);
   } catch {
     // Graceful fallback to REST-only
   }
@@ -527,14 +579,15 @@ async function fetchGitHubSnapshot({ host = "github.com", repo, id }) {
     host,
     repo,
     pr,
-    checkRuns: checkRunsRes?.check_runs || [],
-    commitStatus,
-    reviews: Array.isArray(reviews) ? reviews : [],
-    reviewComments: Array.isArray(reviewComments) ? reviewComments : [],
-    issueComments: Array.isArray(issueComments) ? issueComments : [],
+    checkRuns,
+    commitStatus: { statuses },
+    reviews,
+    reviewComments,
+    issueComments,
     threadResolutionMap,
     reviewDecision,
     viewer,
+    trustAuthors,
   });
 }
 
@@ -603,7 +656,15 @@ export function normalizeGitLabSnapshot({
   discussions = [],
   approvals = null,
   viewer = null,
+  memberAccess = new Map(),
+  trustAuthors = [],
 }) {
+  const classify = (username) => {
+    const login = (username || "").toLowerCase();
+    if (login && (login === viewer?.toLowerCase() || trustAuthors.includes(login))) return "trusted";
+    return (memberAccess.get(username) ?? 0) >= GL_DEVELOPER_ACCESS ? "trusted" : "untrusted";
+  };
+
   const headSha = mr.sha || mr.diff_refs?.head_sha || "";
   const headPipeline =
     mr.head_pipeline ||
@@ -684,6 +745,7 @@ export function normalizeGitLabSnapshot({
         id: `gl:${n.id}`,
         kind: n.type === "DiffNote" ? "review_comment" : "issue_comment",
         author: n.author?.username || "unknown",
+        trust: classify(n.author?.username),
         body: truncate(n.body || "", 600),
         path: n.position?.new_path || n.position?.old_path || null,
         line: n.position?.new_line ?? n.position?.old_line ?? null,
@@ -702,6 +764,7 @@ export function normalizeGitLabSnapshot({
       reviews.push({
         id: `gl-app:${login}`,
         author: login,
+        trust: "trusted", // GitLab only lets eligible members approve
         state: "APPROVED",
         body: "",
         submittedAt: "",
@@ -734,14 +797,37 @@ export function normalizeGitLabSnapshot({
   };
 }
 
-async function fetchGitLabSnapshot({ host = "gitlab.com", repo, id }) {
+/** Access level per comment author. GitLab notes don't carry the author's role, so look each one up. */
+async function fetchGitLabMemberAccess(get, encoded, discussions, cache) {
+  const authors = new Map();
+  for (const note of discussions.flatMap((disc) => disc.notes || [])) {
+    if (!note.system && note.author?.id != null) authors.set(note.author.username, note.author.id);
+  }
+  for (const [username, userId] of authors) {
+    if (cache.has(username)) continue;
+    try {
+      const member = await get(`projects/${encoded}/members/all/${userId}`);
+      cache.set(username, member?.access_level ?? 0);
+    } catch (err) {
+      // 404 means not a member. Anything else may pass, so retry on the next poll; untrusted until then.
+      if (/\b404\b/.test(err.message)) cache.set(username, 0);
+    }
+  }
+  return cache;
+}
+
+export async function fetchGitLabSnapshot(
+  { host = "gitlab.com", repo, id },
+  { trustAuthors = [], request = glRequest, memberCache = new Map() } = {}
+) {
   const encoded = encodeURIComponent(repo);
+  const get = (path) => request(path, host);
   const [mr, pipelines, discussions, approvals, user] = await Promise.all([
-    glRequest(`projects/${encoded}/merge_requests/${id}`, host),
-    glRequest(`projects/${encoded}/merge_requests/${id}/pipelines?per_page=5`, host).catch(() => []),
-    glRequest(`projects/${encoded}/merge_requests/${id}/discussions?per_page=100`, host).catch(() => []),
-    glRequest(`projects/${encoded}/merge_requests/${id}/approvals`, host).catch(() => null),
-    glRequest("user", host).catch(() => null),
+    get(`projects/${encoded}/merge_requests/${id}`),
+    get(`projects/${encoded}/merge_requests/${id}/pipelines?per_page=5`).catch(() => []),
+    fetchAllPages(get, `projects/${encoded}/merge_requests/${id}/discussions`).catch(() => []),
+    get(`projects/${encoded}/merge_requests/${id}/approvals`).catch(() => null),
+    get("user").catch(() => null),
   ]);
 
   const headSha = mr.sha || mr.diff_refs?.head_sha || "";
@@ -749,29 +835,46 @@ async function fetchGitLabSnapshot({ host = "gitlab.com", repo, id }) {
     mr.head_pipeline ||
     (Array.isArray(pipelines) ? pipelines.find((p) => !headSha || p.sha === headSha) || pipelines[0] : null);
 
-  let jobs = [];
-  if (headPipeline?.id) {
-    jobs = await glRequest(
-      `projects/${encoded}/pipelines/${headPipeline.id}/jobs?per_page=100`,
-      host
-    ).catch(() => []);
-  }
+  const jobs = headPipeline?.id
+    ? await fetchAllPages(get, `projects/${encoded}/pipelines/${headPipeline.id}/jobs`).catch(() => [])
+    : [];
 
   return normalizeGitLabSnapshot({
     host,
     repo,
     mr,
     pipelines: Array.isArray(pipelines) ? pipelines : [],
-    jobs: Array.isArray(jobs) ? jobs : [],
-    discussions: Array.isArray(discussions) ? discussions : [],
+    jobs,
+    discussions,
     approvals,
     viewer: user?.username || null,
+    memberAccess: await fetchGitLabMemberAccess(get, encoded, discussions, memberCache),
+    trustAuthors,
   });
 }
 
 // ============================================================================
 // Event Diff Engine (Pure & Unit-Testable)
 // ============================================================================
+
+/** Unset trust counts as untrusted, so a provider that forgets to set it fails closed. */
+function isTrusted(item) {
+  return item.trust === "trusted" || item.trust === "bot";
+}
+
+/** Points at open feedback from strangers without quoting it, so its text can't reach the agent. */
+function summarizeUntrusted(curr, ignoreSet) {
+  const items = [
+    ...curr.comments.filter((c) => c.resolved !== true),
+    ...curr.reviews.filter((r) => r.body || r.state === "CHANGES_REQUESTED"),
+  ].filter((i) => !isTrusted(i) && !ignoreSet.has((i.author || "").toLowerCase()));
+  const when = (i) => i.updatedAt || i.submittedAt || "";
+  items.sort((a, b) => when(b).localeCompare(when(a)));
+  return {
+    count: items.length,
+    latest: items.slice(0, MAX_UNTRUSTED_LISTED).map((i) => ({ author: i.author, url: i.url ?? null })),
+  };
+}
 
 export function computeEvents(prev, curr, opts = {}) {
   const ignoreSet = new Set((opts.ignoreAuthors || []).map((a) => a.toLowerCase()));
@@ -814,7 +917,7 @@ export function computeEvents(prev, curr, opts = {}) {
 
   for (const c of curr.comments) {
     const authorLower = (c.author || "").toLowerCase();
-    if (ignoreSet.has(authorLower)) continue;
+    if (ignoreSet.has(authorLower) || !isTrusted(c)) continue;
 
     const prevUpdated = prevComments.get(c.id);
     const isUnseenOrEdited = prevUpdated === undefined || prevUpdated !== c.updatedAt;
@@ -844,7 +947,7 @@ export function computeEvents(prev, curr, opts = {}) {
   const newReviews = [];
   for (const r of curr.reviews) {
     const authorLower = (r.author || "").toLowerCase();
-    if (ignoreSet.has(authorLower)) continue;
+    if (ignoreSet.has(authorLower) || !isTrusted(r)) continue;
     if (!prevReviewIds.has(r.id)) {
       if (!prev) {
         if (r.state === "CHANGES_REQUESTED") newReviews.push(r);
@@ -870,7 +973,7 @@ export function computeEvents(prev, curr, opts = {}) {
   // 6. Unresolved count & readiness
   const unresolvedCount = curr.comments.filter((c) => {
     const authorLower = (c.author || "").toLowerCase();
-    if (ignoreSet.has(authorLower)) return false;
+    if (ignoreSet.has(authorLower) || !isTrusted(c)) return false;
     return c.resolved === false;
   }).length;
 
@@ -895,12 +998,14 @@ export function computeEvents(prev, curr, opts = {}) {
     newComments,
     newReviews,
     unresolvedCount,
+    untrustedComments: summarizeUntrusted(curr, ignoreSet),
   };
 }
 
 export function buildCheckpoint(curr, ready) {
+  // Leave untrusted items out, so they show up as new if their author is trusted later.
   const comments = {};
-  for (const c of curr.comments) {
+  for (const c of curr.comments.filter(isTrusted)) {
     comments[c.id] = c.updatedAt;
   }
   return {
@@ -912,7 +1017,7 @@ export function buildCheckpoint(curr, ready) {
     ready,
     ci: curr.ci,
     comments,
-    reviewIds: curr.reviews.map((r) => r.id),
+    reviewIds: curr.reviews.filter(isTrusted).map((r) => r.id),
   };
 }
 
@@ -964,6 +1069,7 @@ function formatOutput(curr, diff) {
     unresolvedCount: diff.unresolvedCount,
     newComments: diff.newComments,
     newReviews: diff.newReviews,
+    untrustedComments: diff.untrustedComments,
   };
 }
 
@@ -987,6 +1093,9 @@ Options:
   --reset                 Clear saved checkpoint state before polling
   --state-file <path>     Custom checkpoint JSON path
   --ignore-authors <csv>  Comma-separated author logins to ignore
+  --trust-authors <csv>   Also act on these authors. By default only the viewer, people with a
+                          role in the repo (GitHub owner/member/collaborator, GitLab developer
+                          or higher) and GitHub apps count; others are only listed by URL
   --require-approval      Require approval before emitting 'ready'
   --include-self          Do not auto-absorb pre-start viewer comments
   -h, --help              Show this help
@@ -1048,8 +1157,9 @@ async function main() {
   const startedAt = Date.now();
   let firstPollOfRun = true;
 
+  const fetchOpts = { trustAuthors: opts.trustAuthors, memberCache: new Map() };
   const fetchSnapshot = () =>
-    target.vcs === "github" ? fetchGitHubSnapshot(target) : fetchGitLabSnapshot(target);
+    target.vcs === "github" ? fetchGitHubSnapshot(target, fetchOpts) : fetchGitLabSnapshot(target, fetchOpts);
 
   while (true) {
     const curr = await fetchSnapshot();
@@ -1081,6 +1191,7 @@ async function main() {
             pr: formatOutput(curr, diff).pr,
             ci: curr.ci,
             unresolvedCount: diff.unresolvedCount,
+            untrustedComments: diff.untrustedComments,
           },
           null,
           2
