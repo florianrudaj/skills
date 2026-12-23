@@ -1,5 +1,11 @@
 {
   "name": "agentic-dev-skills",
-  "version": "1.0.0",
-  "description": "Token-dense, harness-agnostic agentic development skills: solve, review, babysit-pr, orchestrate, proposal, issue-planning, and catch-up."
+  "version": "1.1.0",
+  "description": "Agent skills that take an issue to a reviewed, green pull request, in any coding harness. Includes solve, review, babysit-pr, orchestrate, proposal, issue-planning, and catch-up.",
+  "author": {
+    "name": "Florian Rudaj",
+    "url": "https://github.com/florianrudaj"
+  },
+  "repository": "https://github.com/florianrudaj/skills",
+  "license": "MIT"
 }

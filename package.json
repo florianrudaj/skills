@@ -1,9 +1,10 @@
 {
   "name": "agentic-dev-skills",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Token-dense, cross-harness skills for agentic software development.",
+  "description": "Agent skills that take an issue to a reviewed, green pull request, in any coding harness.",
+  "license": "MIT",
   "engines": {
     "node": ">=18"
   },
