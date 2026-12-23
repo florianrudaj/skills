@@ -32,6 +32,15 @@ They are plain Markdown plus one dependency-free Node script, and work in Claude
 | [`proposal`](skills/proposal/SKILL.md) | Builds a clickable HTML mockup in your product's own design, with options and before/after views. |
 | [`catch-up`](skills/catch-up/SKILL.md) | Sums up what changed since your last message and which decisions it needs from you. |
 
+### Example: `review`
+
+From its review of [the pull request that prepared this repo for release](https://github.com/florianrudaj/skills/pull/7), shortened. The tests were all passing at that point. The full report is in the PR.
+
+> **Review Summary (14 findings: 3 P0, 6 P1, 5 P2)**
+> - **[P0] `watch-pr.mjs:828`** — `fetchAllPages(...).catch(() => [])` turns any page failure into an empty list […] a failed jobs or statuses fetch hides a failing check. → Let these errors propagate […]
+> - **[P1] `install.mjs:238-248`** — The "is this the source?" guard compares `realpathSync` strings, which do not canonicalise case on Windows or macOS. […] `rmSync` deletes the source skill. […] → Compare with `realpathSync.native` or `dev`+`ino` […]
+> - **[P1] `watch-pr.mjs:173-188`** — The env token is sent to whatever host the PR URL names […] → Use the token only for `github.com`/`gitlab.com`, the `origin` host, `GITLAB_HOST`, or an explicit `--host`.
+
 ## Install
 
 ### Any harness
@@ -84,7 +93,8 @@ The skills don't assume a tracker, test setup, or way of running your app. Say i
 
 These skills let an agent run commands, push branches, and answer comments with your credentials, and part of what it reads was written by other people.
 
-- **PR comments:** anyone can comment on a public repo. The PR watcher passes on comments only from you, people with a role in the repo, and installed bots. Comments from anyone else are listed by author and URL, without their text, and can't hold up or approve a PR. `--trust-authors` lets someone in.
+- **PR comments:** anyone can comment on a public repo. The PR watcher passes on comments only from you, people with a role in the repo, and installed bots. Comments from anyone else are listed by author and URL, without their text, and can't hold up or approve a PR. `--trust-authors` lets someone in. A bot can still quote a stranger.
+- **Credentials:** the watcher only talks to github.com, gitlab.com, your repo's own host, and hosts you name yourself, so a lookalike PR link can't collect your token.
 - **Issues, diffs, and CI logs** do reach the agent. The skills tell it to treat them as information and to ask you before doing anything beyond the fix. That lowers the risk of prompt injection but does not remove it, so read a stranger's issue before you hand it to `solve`, and use your harness's sandbox and permission settings.
 - **Merging** stays with you. `orchestrate` merges child PRs into its own integration branch, and into `main` only if you approve.
 

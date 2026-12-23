@@ -214,9 +214,21 @@ describe("installer leaves other people's files alone", () => {
     mkdirSync(join(home, ".claude"));
     symlinkSync(src, join(home, ".claude", "skills"), process.platform === "win32" ? "junction" : "dir");
 
-    install(home, { srcDir: src, harnesses: ["claude"], force: true });
-    install(home, { srcDir: src, harnesses: ["claude"], uninstall: true });
-    assert.deepEqual(readdirSync(src), EXPECTED_SKILLS);
+    // Windows and macOS accept a path in any case, so the source can be spelled differently
+    const spellings = existsSync(src.toUpperCase()) ? [src, src.toUpperCase()] : [src];
+    for (const srcDir of spellings) {
+      install(home, { srcDir, harnesses: ["claude"], force: true });
+      install(home, { srcDir, harnesses: ["claude"], uninstall: true });
+      assert.deepEqual(readdirSync(src), EXPECTED_SKILLS);
+    }
+  }));
+
+  it("does not claim an identical copy that came from somewhere else", withHome((home) => {
+    const skills = join(home, ".claude", "skills");
+    cpSync(new URL("../skills", import.meta.url), skills, { recursive: true });
+    install(home, { harnesses: ["claude"] });
+    install(home, { harnesses: ["claude"], uninstall: true });
+    assert.deepEqual(readdirSync(skills), EXPECTED_SKILLS);
   }));
 
   it("recognizes every wrapper format it generates", withHome((home) => {

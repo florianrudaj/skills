@@ -15,9 +15,9 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
-  realpathSync,
   renameSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -197,11 +197,13 @@ function lstatOrNull(path) {
   }
 }
 
-function realpathOrNull(path) {
+/** True if both paths lead to the same folder, however they are spelled (links, upper/lower case). */
+function isSameEntry(a, b) {
   try {
-    return realpathSync(path);
+    const [x, y] = [a, b].map((path) => statSync(path, { bigint: true }));
+    return x.dev === y.dev && x.ino === y.ino;
   } catch {
-    return null;
+    return false; // e.g. a broken link
   }
 }
 
@@ -230,22 +232,20 @@ function hashDir(dir) {
 /**
  * What is at a skill destination: "none", "ours" (safe to replace or remove), "foreign", or
  * "source" (this repo's own folder, reached because the skills root links to it).
- * Ours means a link to this repo's skill, or a copy that is unchanged since it was installed.
+ * Ours means a link to this repo's skill, or a copy whose marker shows it is unchanged since this
+ * tool made it. A copy without a marker came from somewhere else, even if its content is the same.
  */
 function inspectSkillDest(src, dest) {
   const stat = lstatOrNull(dest);
   if (!stat) return "none";
-  const target = realpathOrNull(dest);
-  const isSource = target !== null && target === realpathOrNull(src);
+  const isSource = isSameEntry(src, dest);
   if (stat.isSymbolicLink()) return isSource ? "ours" : "foreign";
   if (isSource) return "source";
   if (!stat.isDirectory()) return "foreign";
 
-  const current = hashDir(dest);
-  if (current === hashDir(src)) return "ours";
   const marker = join(dest, COPY_MARKER);
-  const installedHash = existsSync(marker) ? readFileSync(marker, "utf8").trim() : null;
-  return current === installedHash ? "ours" : "foreign";
+  if (!existsSync(marker)) return "foreign";
+  return readFileSync(marker, "utf8").trim() === hashDir(dest) ? "ours" : "foreign";
 }
 
 /** Matches any wrapper this installer has generated for a skill, whatever its description was then. */

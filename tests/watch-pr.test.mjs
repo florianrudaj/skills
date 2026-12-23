@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  assertKnownHost,
   buildCheckpoint,
   computeEvents,
   fetchAllPages,
   fetchGitHubSnapshot,
   fetchGitLabSnapshot,
+  fetchWithRetry,
   normalizeGitHubSnapshot,
   normalizeGitLabSnapshot,
   parseArgs,
+  parseCliHttpStatus,
   parsePrRef,
   parseRemoteUrl,
 } from "../skills/babysit-pr/scripts/watch-pr.mjs";
@@ -410,20 +413,31 @@ describe("comment author trust", () => {
     assert.ok(!JSON.stringify(res).includes("evil.example"));
   });
 
-  it("looks up GitLab roles, and distrusts an author whose lookup fails", async () => {
+  it("does not count a bot's approval as approval", () => {
+    const reviews = [
+      comment("bot[bot]", "NONE", { user: { login: "bot[bot]", type: "Bot" }, state: "APPROVED", submitted_at: "2026-01-01" }),
+    ];
+    const res = computeEvents(prev, snap({ reviews }), { requireApproval: true });
+    assert.equal(res.ready, false);
+    assert.equal(res.events.includes("approved"), false);
+  });
+
+  it("looks up GitLab roles, and fails instead of guessing when a lookup breaks", async () => {
     const note = (id, username) => ({ id, body: INJECTION, author: { id, username }, updated_at: "2026-01-01" });
     const lookups = [];
+    const extra = [];
     const request = async (path) => {
       const member = path.match(/members\/all\/(\d+)$/);
       if (member) {
         lookups.push(member[1]);
         if (member[1] === "1") return { access_level: 40 };
         if (member[1] === "2") return { access_level: 20 };
-        throw new Error(member[1] === "3" ? "HTTP 404: not found" : "HTTP 500: oops");
+        // A path that contains 404 must not be mistaken for the status
+        throw Object.assign(new Error(`failed: ${path}`), { status: member[1] === "3" ? 404 : 500 });
       }
       if (path === "user") return { username: "dev" };
       if (path.includes("/discussions")) {
-        return [{ notes: [note(1, "maintainer"), note(2, "reporter"), note(3, "stranger"), note(4, "flaky")] }];
+        return [{ notes: [note(1, "maintainer"), note(2, "reporter"), note(3, "stranger"), ...extra] }];
       }
       if (path.includes("/pipelines") || path.includes("/jobs")) return [];
       if (path.endsWith("/approvals")) return null;
@@ -434,10 +448,13 @@ describe("comment author trust", () => {
     const first = await fetchGitLabSnapshot(target, { request, memberCache });
     assert.deepEqual(
       first.comments.map((c) => [c.author, c.trust]),
-      [["maintainer", "trusted"], ["reporter", "untrusted"], ["stranger", "untrusted"], ["flaky", "untrusted"]]
+      [["maintainer", "trusted"], ["reporter", "untrusted"], ["stranger", "untrusted"]]
     );
     await fetchGitLabSnapshot(target, { request, memberCache });
-    assert.deepEqual(lookups, ["1", "2", "3", "4", "4"], "only the failed lookup is retried");
+    assert.deepEqual(lookups, ["1", "2", "3"], "roles are looked up once");
+
+    extra.push(note(404, "flaky"));
+    await assert.rejects(fetchGitLabSnapshot(target, { request, memberCache }), { status: 500 });
   });
 });
 
@@ -484,5 +501,84 @@ describe("pagination", () => {
     assert.equal(snap.ci.total, 150);
     assert.ok(snap.comments.some((c) => c.id === "ic:101"));
     assert.equal(computeEvents(null, snap).unresolvedCount, 1);
+  });
+});
+
+describe("incomplete data", () => {
+  const fail = (status) => Object.assign(new Error("boom"), { status });
+  const reject = (pattern, status, ok) => async (path, host, opts) => {
+    if (pattern.test(opts?.graphql ? `graphql ${opts.body.variables.after ?? "first"}` : path)) throw fail(status);
+    return ok(path, opts);
+  };
+  const github = (path, opts) => {
+    if (opts?.graphql) {
+      const reviewThreads = { nodes: [], pageInfo: { hasNextPage: !opts.body.variables.after, endCursor: "p2" } };
+      return { data: { viewer: { login: "dev" }, repository: { pullRequest: { reviewDecision: null, reviewThreads } } } };
+    }
+    if (path.includes("/check-runs")) return { check_runs: [] };
+    if (path.includes("/status")) return { statuses: [] };
+    return path.includes("page=") ? [] : { number: 1, state: "open", head: { sha: "a" } };
+  };
+  const gitlab = (path) => {
+    if (path === "user") return { username: "dev" };
+    if (path.endsWith("/approvals")) return { approved_by: [] };
+    if (/pipelines|jobs|discussions/.test(path)) return [];
+    return { iid: 1, state: "opened", sha: "a", head_pipeline: { id: 5, sha: "a", status: "failed" } };
+  };
+
+  it("fails instead of reporting a GitHub PR with parts missing", async () => {
+    const target = { repo: "acme/app", id: "1" };
+    await fetchGitHubSnapshot(target, { request: async (p, h, o) => github(p, o) });
+    for (const part of [/check-runs/, /\/status/, /\/reviews/, /pulls\/1\/comments/, /issues/, /graphql first/, /graphql p2/]) {
+      await assert.rejects(fetchGitHubSnapshot(target, { request: reject(part, 502, github) }), { status: 502 }, String(part));
+    }
+  });
+
+  it("fails on a GitLab outage, but copes with CI or approvals being turned off", async () => {
+    const target = { repo: "group/app", id: "1" };
+    for (const part of [/discussions/, /merge_requests\/1\/pipelines/, /jobs/, /approvals/, /^user/]) {
+      await assert.rejects(fetchGitLabSnapshot(target, { request: reject(part, 502, gitlab) }), { status: 502 }, String(part));
+    }
+    const snap = await fetchGitLabSnapshot(target, { request: reject(/pipelines|jobs|approvals/, 403, gitlab) });
+    assert.equal(snap.ci.status, "failing", "falls back to the pipeline's own status");
+  });
+
+  it("retries a failed poll a limited number of times", async () => {
+    let calls = 0;
+    const flaky = (failures) => async () => {
+      if (++calls <= failures) throw fail(502);
+      return "ok";
+    };
+    assert.equal(await fetchWithRetry(flaky(2), 3, async () => {}), "ok");
+    calls = 0;
+    await assert.rejects(fetchWithRetry(flaky(3), 3, async () => {}), { status: 502 });
+    calls = 0;
+    await assert.rejects(fetchWithRetry(flaky(1), 1, async () => {}), { status: 502 });
+  });
+
+  it("reads the HTTP status from the end of CLI errors only", () => {
+    assert.equal(parseCliHttpStatus("gh: Not Found (HTTP 404)\n"), 404);
+    assert.equal(parseCliHttpStatus("gh: projects/error-404 is down (HTTP 502)"), 502);
+    assert.equal(parseCliHttpStatus("connect ETIMEDOUT for /members/all/404"), null);
+  });
+});
+
+describe("credentials", () => {
+  it("only go to hosts the user already uses", () => {
+    const env = { GITLAB_HOST: "https://gl.corp.io" };
+    for (const host of ["github.com", "gitlab.com", "gl.corp.io", "git.corp.io", "ghe.corp.io"]) {
+      assertKnownHost(host, { explicitHost: "ghe.corp.io", originHost: "git.corp.io", env });
+    }
+    for (const host of ["github.evil.example", "github.com.evil.example", "gitlab.evil.example"]) {
+      assert.throws(() => assertKnownHost(host, { originHost: "github.com", env: {} }), /Refusing to send credentials/);
+    }
+  });
+});
+
+describe("author list flags", () => {
+  it("accept @logins and reject a missing value", () => {
+    assert.deepEqual(parseArgs(["--trust-authors", "@Alice, bob", "--once"]).trustAuthors, ["alice", "bob"]);
+    assert.throws(() => parseArgs(["--trust-authors", "--once"]), /--trust-authors needs/);
+    assert.throws(() => parseArgs(["--ignore-authors"]), /--ignore-authors needs/);
   });
 });

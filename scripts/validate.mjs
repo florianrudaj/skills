@@ -190,6 +190,13 @@ export function validateRepo(rootDir = REPO_ROOT) {
       if (!p.name || !/^[a-z0-9-]+$/.test(p.name)) {
         errors.push(".claude-plugin/plugin.json: invalid or missing kebab-case name");
       }
+      const packageJsonPath = join(rootDir, "package.json");
+      if (existsSync(packageJsonPath)) {
+        const { version } = JSON.parse(readFileSync(packageJsonPath, "utf8"));
+        if (p.version !== version) {
+          errors.push(`.claude-plugin/plugin.json: version ${p.version} differs from package.json (${version})`);
+        }
+      }
     } catch (err) {
       errors.push(`.claude-plugin/plugin.json: invalid JSON (${err.message})`);
     }

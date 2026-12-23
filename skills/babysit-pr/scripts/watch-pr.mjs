@@ -44,6 +44,8 @@ const GL_DEVELOPER_ACCESS = 30;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 50;
 const MAX_UNTRUSTED_LISTED = 10;
+const MAX_FAILED_POLLS = 3;
+const MAX_CLI_OUTPUT_BYTES = 64 * 1024 * 1024;
 
 export function parseArgs(argv) {
   const opts = {
@@ -91,9 +93,9 @@ export function parseArgs(argv) {
     } else if (arg === "--grace") {
       opts.grace = Number(argv[++i]);
     } else if (arg === "--ignore-authors") {
-      opts.ignoreAuthors = parseLoginCsv(argv[++i]);
+      opts.ignoreAuthors = parseLoginCsv(arg, argv[++i]);
     } else if (arg === "--trust-authors") {
-      opts.trustAuthors = parseLoginCsv(argv[++i]);
+      opts.trustAuthors = parseLoginCsv(arg, argv[++i]);
     } else if (!arg.startsWith("-") && !opts.prRef) {
       opts.prRef = arg;
     } else {
@@ -117,10 +119,13 @@ export function parseArgs(argv) {
   return opts;
 }
 
-function parseLoginCsv(value) {
-  return (value ?? "")
+function parseLoginCsv(flag, value) {
+  if (value === undefined || value.startsWith("-")) {
+    throw new Error(`${flag} needs a comma-separated list of logins`);
+  }
+  return value
     .split(",")
-    .map((s) => s.trim().toLowerCase())
+    .map((s) => s.trim().replace(/^@/, "").toLowerCase())
     .filter(Boolean);
 }
 
@@ -200,6 +205,7 @@ function runCmd(cmd, args, opts = {}) {
     return execFileSync(cmd, args, {
       encoding: "utf8",
       stdio: ["pipe", "pipe", "pipe"],
+      maxBuffer: MAX_CLI_OUTPUT_BYTES,
       ...opts,
     }).trim();
   } catch (err) {
@@ -207,17 +213,29 @@ function runCmd(cmd, args, opts = {}) {
     const error = new Error(`${cmd} ${args.join(" ")} failed: ${stderr}`);
     error.code = err.code;
     error.stderr = stderr;
+    error.status = parseCliHttpStatus(stderr);
     throw error;
   }
 }
 
+/** gh and glab end a failed API call with e.g. "gh: Not Found (HTTP 404)". */
+export function parseCliHttpStatus(stderr) {
+  const match = stderr.match(/\(HTTP (\d{3})\)\s*$/);
+  return match ? Number(match[1]) : null;
+}
+
+const knownCommands = new Map();
+
 function commandExists(cmd) {
-  try {
-    runCmd(cmd, ["--version"]);
-    return true;
-  } catch {
-    return false;
+  if (!knownCommands.has(cmd)) {
+    try {
+      runCmd(cmd, ["--version"]);
+      knownCommands.set(cmd, true);
+    } catch {
+      knownCommands.set(cmd, false);
+    }
   }
+  return knownCommands.get(cmd);
 }
 
 function detectGitContext() {
@@ -239,7 +257,9 @@ async function httpJson(url, headers = {}, method = "GET", body = undefined) {
   });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new Error(`HTTP ${res.status} ${url}: ${text.slice(0, 300)}`);
+    const error = new Error(`HTTP ${res.status} ${url}: ${text.slice(0, 300)}`);
+    error.status = res.status;
+    throw error;
   }
   return res.json();
 }
@@ -254,6 +274,28 @@ export async function fetchAllPages(request, endpoint, pick = (res) => res) {
     if (batch.length < PAGE_SIZE) return items;
   }
   throw new Error(`More than ${MAX_PAGES * PAGE_SIZE} items at ${endpoint}; refusing to report a partial state.`);
+}
+
+/** Uses fallback if the server says the data isn't available to us. Any other error is passed on. */
+async function orIfUnavailable(promise, fallback) {
+  try {
+    return await promise;
+  } catch (err) {
+    if (err.status === 403 || err.status === 404) return fallback;
+    throw err;
+  }
+}
+
+/** Retries a failed poll. A snapshot is all or nothing: missing data must never look like "all clear". */
+export async function fetchWithRetry(fetchSnapshot, attempts, wait) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetchSnapshot();
+    } catch (err) {
+      if (attempt >= attempts) throw err;
+      await wait();
+    }
+  }
 }
 
 // ============================================================================
@@ -475,13 +517,14 @@ export function normalizeGitHubSnapshot({
       url: r.html_url || null,
     }));
 
-  // Derive the decision if GitHub gives none (no required reviews, or GraphQL unavailable).
+  // Derive the decision if GitHub gives none (no required reviews).
   // Anyone can submit an approving review on a public repo, so strangers' reviews don't count.
   let derivedDecision = reviewDecision;
   if (!derivedDecision && normalizedReviews.length > 0) {
     const latestByAuthor = new Map();
     for (const r of normalizedReviews) {
       if (r.trust === "untrusted") continue;
+      if (r.trust === "bot" && r.state === "APPROVED") continue; // Approving is up to people
       if (r.state === "APPROVED" || r.state === "CHANGES_REQUESTED") {
         latestByAuthor.set(r.author, r.state);
       }
@@ -524,56 +567,55 @@ export async function fetchGitHubSnapshot(
 
   const [checkRuns, statuses, reviews, reviewComments, issueComments] = await Promise.all([
     sha ? fetchAllPages(get, `/repos/${repo}/commits/${sha}/check-runs`, (res) => res?.check_runs) : [],
-    sha ? fetchAllPages(get, `/repos/${repo}/commits/${sha}/status`, (res) => res?.statuses).catch(() => []) : [],
+    sha ? fetchAllPages(get, `/repos/${repo}/commits/${sha}/status`, (res) => res?.statuses) : [],
     fetchAllPages(get, `/repos/${repo}/pulls/${id}/reviews`),
     fetchAllPages(get, `/repos/${repo}/pulls/${id}/comments`),
     fetchAllPages(get, `/repos/${repo}/issues/${id}/comments`),
   ]);
 
-  // Fetch thread resolution + reviewDecision + viewer via GraphQL (best-effort)
+  // Thread resolution, reviewDecision, and viewer are only available via GraphQL
   const threadResolutionMap = new Map();
   let reviewDecision = null;
   let viewer = null;
-  try {
-    let after = null;
-    do {
-      const gql = await request(null, host, {
-        graphql: true,
-        body: {
-          query: `query($owner:String!,$name:String!,$num:Int!,$after:String){
-          viewer { login }
-          repository(owner:$owner,name:$name){
-            pullRequest(number:$num){
-              reviewDecision
-              reviewThreads(first:100,after:$after){
-                pageInfo{ hasNextPage endCursor }
-                nodes{
-                  isResolved
-                  isOutdated
-                  comments(first:50){ nodes{ databaseId } }
-                }
+  let after = null;
+  let page = 0;
+  do {
+    if (++page > MAX_PAGES) throw new Error(`More than ${MAX_PAGES} pages of review threads on ${repo}#${id}.`);
+    const gql = await request(null, host, {
+      graphql: true,
+      body: {
+        query: `query($owner:String!,$name:String!,$num:Int!,$after:String){
+        viewer { login }
+        repository(owner:$owner,name:$name){
+          pullRequest(number:$num){
+            reviewDecision
+            reviewThreads(first:100,after:$after){
+              pageInfo{ hasNextPage endCursor }
+              nodes{
+                isResolved
+                isOutdated
+                comments(first:50){ nodes{ databaseId } }
               }
             }
           }
-        }`,
-          variables: { owner, name, num: Number(id), ...(after ? { after } : {}) },
-        },
-      });
-      viewer = gql?.data?.viewer?.login || null;
-      const prNode = gql?.data?.repository?.pullRequest;
-      reviewDecision = prNode?.reviewDecision || null;
-      for (const thread of prNode?.reviewThreads?.nodes || []) {
-        const resolved = Boolean(thread.isResolved || thread.isOutdated);
-        for (const c of thread.comments?.nodes || []) {
-          if (c.databaseId != null) threadResolutionMap.set(c.databaseId, resolved);
         }
+      }`,
+        variables: { owner, name, num: Number(id), ...(after ? { after } : {}) },
+      },
+    });
+    viewer = gql?.data?.viewer?.login || null;
+    const prNode = gql?.data?.repository?.pullRequest;
+    if (!prNode) throw new Error(`GraphQL returned no data for ${repo}#${id}: ${JSON.stringify(gql?.errors ?? null)}`);
+    reviewDecision = prNode.reviewDecision || null;
+    for (const thread of prNode.reviewThreads?.nodes || []) {
+      const resolved = Boolean(thread.isResolved || thread.isOutdated);
+      for (const c of thread.comments?.nodes || []) {
+        if (c.databaseId != null) threadResolutionMap.set(c.databaseId, resolved);
       }
-      const pageInfo = prNode?.reviewThreads?.pageInfo;
-      after = pageInfo?.hasNextPage ? pageInfo.endCursor : null;
-    } while (after);
-  } catch {
-    // Graceful fallback to REST-only
-  }
+    }
+    const pageInfo = prNode.reviewThreads?.pageInfo;
+    after = pageInfo?.hasNextPage ? pageInfo.endCursor : null;
+  } while (after);
 
   return normalizeGitHubSnapshot({
     host,
@@ -805,13 +847,9 @@ async function fetchGitLabMemberAccess(get, encoded, discussions, cache) {
   }
   for (const [username, userId] of authors) {
     if (cache.has(username)) continue;
-    try {
-      const member = await get(`projects/${encoded}/members/all/${userId}`);
-      cache.set(username, member?.access_level ?? 0);
-    } catch (err) {
-      // 404 means not a member. Anything else may pass, so retry on the next poll; untrusted until then.
-      if (/\b404\b/.test(err.message)) cache.set(username, 0);
-    }
+    // GitLab answers 404 for someone who isn't a member
+    const member = await orIfUnavailable(get(`projects/${encoded}/members/all/${userId}`), null);
+    cache.set(username, member?.access_level ?? 0);
   }
   return cache;
 }
@@ -824,10 +862,11 @@ export async function fetchGitLabSnapshot(
   const get = (path) => request(path, host);
   const [mr, pipelines, discussions, approvals, user] = await Promise.all([
     get(`projects/${encoded}/merge_requests/${id}`),
-    get(`projects/${encoded}/merge_requests/${id}/pipelines?per_page=5`).catch(() => []),
-    fetchAllPages(get, `projects/${encoded}/merge_requests/${id}/discussions`).catch(() => []),
-    get(`projects/${encoded}/merge_requests/${id}/approvals`).catch(() => null),
-    get("user").catch(() => null),
+    // Unavailable if CI/CD or approvals are turned off or hidden
+    orIfUnavailable(get(`projects/${encoded}/merge_requests/${id}/pipelines?per_page=5`), []),
+    fetchAllPages(get, `projects/${encoded}/merge_requests/${id}/discussions`),
+    orIfUnavailable(get(`projects/${encoded}/merge_requests/${id}/approvals`), null),
+    orIfUnavailable(get("user"), null),
   ]);
 
   const headSha = mr.sha || mr.diff_refs?.head_sha || "";
@@ -836,7 +875,7 @@ export async function fetchGitLabSnapshot(
     (Array.isArray(pipelines) ? pipelines.find((p) => !headSha || p.sha === headSha) || pipelines[0] : null);
 
   const jobs = headPipeline?.id
-    ? await fetchAllPages(get, `projects/${encoded}/pipelines/${headPipeline.id}/jobs`).catch(() => [])
+    ? await orIfUnavailable(fetchAllPages(get, `projects/${encoded}/pipelines/${headPipeline.id}/jobs`), [])
     : [];
 
   return normalizeGitLabSnapshot({
@@ -964,7 +1003,7 @@ export function computeEvents(prev, curr, opts = {}) {
     events.add("changes_requested");
   }
   if (
-    newReviews.some((r) => r.state === "APPROVED") ||
+    newReviews.some((r) => r.state === "APPROVED" && r.trust === "trusted") ||
     (prev && prev.reviewDecision !== "APPROVED" && curr.reviewDecision === "APPROVED")
   ) {
     events.add("approved");
@@ -1085,7 +1124,8 @@ Monitor an open GitHub PR or GitLab MR and exit with compact JSON on actionable 
 Options:
   --vcs <github|gitlab>   Explicit VCS provider (auto-detected from URL/remote)
   --repo <owner/repo>     Repository/project slug (auto-detected from URL/remote)
-  --host <hostname>       Custom host for GHE or self-hosted GitLab
+  --host <hostname>       Custom host for GHE or self-hosted GitLab. Needed for a PR/MR URL on a
+                          host that isn't this repo's remote, so credentials don't go astray
   --interval <sec>        Poll interval in seconds (default: 30)
   --timeout <sec>         Max wait seconds before exit 10 (default: 1800, 0=unlimited)
   --grace <sec>           Seconds before treating ci=none as ready (default: 0)
@@ -1106,6 +1146,21 @@ Exit codes:
   1  Error`);
 }
 
+/**
+ * Stops a lookalike URL (https://github.evil.example/o/r/pull/1) from receiving the user's token:
+ * gh, glab, and the env tokens would all be used against whatever host the URL names.
+ */
+export function assertKnownHost(host, { explicitHost, originHost, env = process.env } = {}) {
+  const known = ["github.com", "gitlab.com", env.GH_HOST, env.GITLAB_HOST, explicitHost, originHost]
+    .filter(Boolean)
+    .map((h) => h.toLowerCase().replace(/^https?:\/\//, "").replace(/[:/].*$/, ""));
+  if (!known.includes(host.toLowerCase().replace(/:.*$/, ""))) {
+    throw new Error(
+      `Refusing to send credentials to "${host}": it is not this repo's remote. If the user trusts it, pass --host ${host}.`
+    );
+  }
+}
+
 async function resolveTarget(opts) {
   const parsedRef = opts.prRef ? parsePrRef(opts.prRef) : null;
   const gitCtx = detectGitContext();
@@ -1123,6 +1178,7 @@ async function resolveTarget(opts) {
   }
 
   const resolvedHost = host || (vcs === "gitlab" ? process.env.GITLAB_HOST || "gitlab.com" : "github.com");
+  assertKnownHost(resolvedHost, { explicitHost: opts.host, originHost: gitCtx?.host });
   const repo = opts.repo || parsedRef?.repo || gitCtx?.repo || null;
   if (!repo) {
     throw new Error("Could not detect repository slug. Pass a full PR/MR URL or specify --repo <owner/repo>.");
@@ -1162,7 +1218,9 @@ async function main() {
     target.vcs === "github" ? fetchGitHubSnapshot(target, fetchOpts) : fetchGitLabSnapshot(target, fetchOpts);
 
   while (true) {
-    const curr = await fetchSnapshot();
+    // Fail at once on the first poll (likely a setup problem); later, ride out a brief outage.
+    const attempts = opts.once || firstPollOfRun ? 1 : MAX_FAILED_POLLS;
+    const curr = await fetchWithRetry(fetchSnapshot, attempts, () => sleep(opts.interval * 1000));
     const elapsedSec = (Date.now() - startedAt) / 1000;
     const allowNoCi = opts.once || elapsedSec >= Math.max(opts.grace, 15);
 
