@@ -38,12 +38,15 @@ Resolve one issue end-to-end without merging the resulting PR.
 1. **Always** create and work in a dedicated git worktree branched from `base-branch` (default: repo default branch; in orchestrated mode: orchestrator's integration branch). Use native harness worktree isolation if available, else `git worktree add <worktree-path> -b <branch> <base-branch>`. Never edit in the shared root checkout.
 2. **Test first**: for each behavior change or bug fix, write the smallest unit or integration test that proves the missing behavior or reproduces the bug, run it, and confirm it fails for the expected reason. Cover the happy path and edge cases.
 3. Implement strictly within issue scope and acceptance criteria until those tests pass; avoid unrelated refactors.
-4. Run repo format, lint, typecheck, and test suites; fix all failures.
+4. Follow the project's verification workflow. Run focused checks for the affected code and behavior while editing. Run broader checks early when the project requires them or a specific risk warrants them. Fix failures.
 5. **Drive the real app (in all modes)**: Run/exercise the change once in the actual running application (real UI, API, or CLI—not mocks alone) across default behavior and edge cases to verify it genuinely works end-to-end.
 
 ### 4. Self-Review
 1. Invoke the `review` skill against `<base-branch>...HEAD`.
 2. Address all verified `P0`/`P1` findings (and quick `P2` wins); re-run affected tests.
+3. Before pushing, verify the reviewed version with the project's required checks. If the project doesn't specify them, run its available format, lint, typecheck, and test suites.
+   - Wait for matching checks already queued or running. Reuse completed, passing results when inputs, options, and environment still match, unless the project requires a fresh run.
+   - Diagnose and fix failures. Rerun checks that failed or were affected by the fix. If a fix changes behavior, exercise that flow again and update its evidence.
 
 ### 5. Open PR & Verification Evidence
 1. Push branch and create PR/MR targeting `base-branch`, linking the issue (`Closes`/`Refs` per repo convention).
