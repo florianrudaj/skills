@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   assertKnownHost,
   buildCheckpoint,
@@ -580,5 +585,31 @@ describe("author list flags", () => {
     assert.deepEqual(parseArgs(["--trust-authors", "@Alice, bob", "--once"]).trustAuthors, ["alice", "bob"]);
     assert.throws(() => parseArgs(["--trust-authors", "--once"]), /--trust-authors needs/);
     assert.throws(() => parseArgs(["--ignore-authors"]), /--ignore-authors needs/);
+  });
+});
+
+describe("running the script", () => {
+  const scripts = fileURLToPath(new URL("../skills/babysit-pr/scripts", import.meta.url));
+  const run = (dir) =>
+    spawnSync(process.execPath, [join(dir, "watch-pr.mjs"), "not a pull request"], {
+      encoding: "utf8",
+    });
+
+  it("starts through a linked skill folder, as install.mjs creates it", () => {
+    const temp = mkdtempSync(join(tmpdir(), "watch-pr-"));
+    try {
+      const linked = join(temp, "scripts");
+      symlinkSync(scripts, linked, "junction");
+
+      const direct = run(scripts);
+      assert.equal(direct.status, 1);
+      assert.match(direct.stderr, /error/);
+      assert.deepEqual(
+        { status: run(linked).status, stderr: run(linked).stderr },
+        { status: direct.status, stderr: direct.stderr }
+      );
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
   });
 });

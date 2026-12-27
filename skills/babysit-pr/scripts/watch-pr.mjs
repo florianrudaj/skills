@@ -7,9 +7,16 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const EXIT_EVENT = 0;
@@ -1264,13 +1271,12 @@ async function main() {
   }
 }
 
-const selfPath = fileURLToPath(import.meta.url);
-const argPath = process.argv[1] ? resolve(process.argv[1]) : "";
+// install.mjs links the skill folders. Node resolves links for import.meta.url but not for argv[1],
+// so compare the real paths.
 const isDirectRun =
-  Boolean(argPath) &&
-  (process.platform === "win32"
-    ? selfPath.toLowerCase() === argPath.toLowerCase()
-    : selfPath === argPath);
+  Boolean(process.argv[1]) &&
+  existsSync(process.argv[1]) &&
+  realpathSync.native(process.argv[1]) === realpathSync.native(fileURLToPath(import.meta.url));
 
 if (isDirectRun) {
   main().catch((err) => {
