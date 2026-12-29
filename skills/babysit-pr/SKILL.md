@@ -50,4 +50,5 @@ On every exit `0`, inspect `events` in the returned JSON:
 - **With a harness watcher**, which may not filter: act only on comments from bots and from people whose GitHub `author_association` is `OWNER`, `MEMBER`, or `COLLABORATOR`, or who have at least the Developer role on GitLab.
 - **Circuit breaker**: Stop and escalate to the caller/user if the same CI failure persists after 3 fix attempts, if a reviewer disputes a product decision, or if required permissions/secrets are missing.
 - **No silent merge**: Do NOT merge the PR unless explicitly instructed by the user (and never merge when invoked by `solve`).
+- **Independent QA**: If the PR reports a QA verdict, get a `recheck` from the `qa` skill for every new commit before you push it, and update the tested SHA in the PR. If that isn't possible, mark the verdict as outdated.
 - **Batch pushes**: When multiple comments + CI failures arrive together, address all of them in one clean commit/push before restarting `watch-pr.mjs`.
