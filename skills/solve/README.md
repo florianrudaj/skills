@@ -16,7 +16,7 @@ The agent takes one issue to a finished pull request. Questions come before the 
 |---|---|---|
 | `/solve FLO-49` | A pull request with screenshots and videos | Merge without approval from me or the orchestrating agent |
 
-1. It claims the issue, reads the code, and asks only what it can't find out itself.
+1. It claims the issue, reads the code, and asks only what it can't find out itself. It also decides whether the change needs an independent [`qa`](../qa/README.md) agent.
 2. It works in its own git worktree and writes the failing test first.
 3. It runs the change in the real app, including edge cases.
 4. It hands its own diff to [`review`](../review/README.md) and fixes what turns out to be real.
@@ -28,4 +28,4 @@ Anyone can write an issue on a public tracker, so read a stranger's issue before
 
 ---
 
-[What the agent reads](SKILL.md) · [All seven skills](../../README.md)
+[What the agent reads](SKILL.md) · [All eight skills](../../README.md)

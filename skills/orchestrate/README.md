@@ -24,4 +24,4 @@ It works best on issues that say what blocks what and when each one is done, whi
 
 ---
 
-[What the agent reads](SKILL.md) · [All seven skills](../../README.md)
+[What the agent reads](SKILL.md) · [All eight skills](../../README.md)

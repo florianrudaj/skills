@@ -31,4 +31,4 @@ This is from its review of [the pull request that prepared this repo for release
 
 ---
 
-[What the agent reads](SKILL.md) · [All seven skills](../../README.md)
+[What the agent reads](SKILL.md) · [All eight skills](../../README.md)

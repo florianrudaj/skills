@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "agentic-dev-skills",
-      "description": "End-to-end issue solving, parallel multi-agent review, cross-VCS PR babysitting, recursive orchestration, interactive HTML proposals, issue planning, and session catch-up.",
+      "description": "End-to-end issue solving, independent QA, parallel multi-agent review, cross-VCS PR babysitting, recursive orchestration, interactive HTML proposals, issue planning, and session catch-up.",
       "source": "./"
     }
   ]

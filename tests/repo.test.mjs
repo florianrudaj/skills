@@ -23,6 +23,7 @@ const EXPECTED_SKILLS = [
   "issue-planning",
   "orchestrate",
   "proposal",
+  "qa",
   "review",
   "solve",
 ];

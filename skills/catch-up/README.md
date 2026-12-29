@@ -20,4 +20,4 @@ Before it answers, it checks what is going on right now: running tasks, open pul
 
 ---
 
-[What the agent reads](SKILL.md) · [All seven skills](../../README.md)
+[What the agent reads](SKILL.md) · [All eight skills](../../README.md)

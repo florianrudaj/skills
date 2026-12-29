@@ -2,13 +2,13 @@
 
 # Agentic Dev Skills
 
-Seven small Markdown files I use to ship large features with coding agents. They work in Claude Code, Codex, Cursor, Antigravity, OpenCode, and GitHub Copilot.
+Eight small Markdown files I use to ship large features with coding agents. They work in Claude Code, Codex, Cursor, Antigravity, OpenCode, and GitHub Copilot.
 
 ```bash
 npx skills add florianrudaj/skills
 ```
 
-A skill has instructions for one kind of job. In every session, the agent sees only its name and a short description, about 400 tokens for all seven. When a task matches, or when I type the name as a command like `/solve`, the agent reads the whole file (0.5k to 1.2k tokens) and follows it.
+A skill has instructions for one kind of job. In every session, the agent sees only its name and a short description, about 450 tokens for all eight. When a task matches, or when I type the name as a command like `/solve`, the agent reads the whole file (0.5k to 1.5k tokens) and follows it.
 
 ## How they fit together
 
@@ -24,7 +24,7 @@ This is one feature on its way from an idea to main. An agent takes on the color
 </a>
 </p>
 
-The skills call each other. If I ask for one issue to be solved, `solve` loads `review` and `babysit-pr` by itself. If I ask for a large feature, `orchestrate` starts one `solve` session per issue.
+The skills call each other. If I ask for one issue to be solved, `solve` loads `review` and `babysit-pr` by itself, and `qa` when a mistake would be hard to notice. If I ask for a large feature, `orchestrate` starts one `solve` session per issue.
 
 Each skill has its own page with an animation of it at work:
 
@@ -34,6 +34,7 @@ Each skill has its own page with an animation of it at work:
 | [`issue-planning`](skills/issue-planning/README.md) | Turns a plan into linked issues that say when each one is done. |
 | [`orchestrate`](skills/orchestrate/README.md) | Runs a large feature: one `solve` session per issue, one branch, one pull request. |
 | [`solve`](skills/solve/README.md) | Takes one issue to a pull request: questions, tests, code, real app. It never merges its own work. |
+| [`qa`](skills/qa/README.md) | Tests a risky change in the running app without knowing how it was built. |
 | [`review`](skills/review/README.md) | Has up to five agents read a diff in parallel. Every finding gets checked before it counts. |
 | [`babysit-pr`](skills/babysit-pr/README.md) | Sleeps next to a pull request and wakes up when CI fails, a comment comes in or the branch conflicts. |
 | [`catch-up`](skills/catch-up/README.md) | Tells me what changed since my last message and what it needs from me. |

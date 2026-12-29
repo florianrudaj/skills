@@ -25,4 +25,4 @@ It works with the tracker your project uses. A single, clearly described issue g
 
 ---
 
-[What the agent reads](SKILL.md) · [All seven skills](../../README.md)
+[What the agent reads](SKILL.md) · [All eight skills](../../README.md)

@@ -7,6 +7,7 @@ Every agent — delegated children included — loads the matching skill **befor
 |---|---|
 | Plan, draft, create, edit, or bulk-file issues | `issue-planning` |
 | Solve one issue | `solve` |
+| Independently test a change | `qa` |
 | Coordinate several issues or an epic | `orchestrate` |
 | Review a diff or PR | `review` |
 | Monitor a PR (CI, conflicts, comments) | `babysit-pr` |

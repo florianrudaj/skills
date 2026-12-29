@@ -22,4 +22,4 @@ For a change to an existing screen, the file also has a switch between before an
 
 ---
 
-[What the agent reads](SKILL.md) · [All seven skills](../../README.md)
+[What the agent reads](SKILL.md) · [All eight skills](../../README.md)

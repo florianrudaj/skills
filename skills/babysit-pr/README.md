@@ -42,4 +42,4 @@ GitHub shows people who keep their organization membership private as outsiders 
 
 ---
 
-[What the agent reads](SKILL.md) · [All seven skills](../../README.md)
+[What the agent reads](SKILL.md) · [All eight skills](../../README.md)

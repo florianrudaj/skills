@@ -5,7 +5,7 @@ description: >-
   in app, review, PR, babysit, never merge). Use when asked to solve, fix,
   implement, or pick up a single issue/ticket.
 metadata:
-  arguments: "<issue-id> [--base <branch>] [--orchestrated]"
+  arguments: "<issue-id> [--base <branch>] [--orchestrated] [--qa | --no-qa]"
 ---
 
 # Solve
@@ -25,7 +25,7 @@ Resolve one issue end-to-end without merging the resulting PR.
 2. Assign issue to the authenticated user and transition status to **In Progress** (or tracker equivalent).
 3. Inspect relevant codebase files, git history, and conventions before asking anything.
 
-### 2. Clarification Gate (Before Any Code)
+### 2. Clarify & Decide on QA (Before Any Code)
 - Do **not** write implementation code while material ambiguity remains.
 - Skip questions already answerable from the codebase, issue comments, or parent spec.
 - Ask only high-leverage questions where user/product judgment beats agent guessing (scope boundaries, UX/API trade-offs, breaking-change policy).
@@ -33,6 +33,7 @@ Resolve one issue end-to-end without merging the resulting PR.
 - **Routing**:
   - **Direct mode** (started by user): ask user directly and wait.
   - **Orchestrated mode** (started by `orchestrate`): escalate questions to `parent-session` and wait.
+- **Independent QA**: decide now, unless the brief did (`--qa`, `--no-qa`). Start it when a mistake could go unnoticed or cost data (e.g. sync, time zones, concurrency, permissions, migrations, many states). Skip it when a test and one look at the app cover every criterion. If unsure, start it, following **Starting QA** in the `qa` skill. Give the reason in the PR.
 
 ### 3. Implement (Isolated Worktree)
 1. **Always** create and work in a dedicated git worktree branched from `base-branch` (default: repo default branch; in orchestrated mode: orchestrator's integration branch). Use native harness worktree isolation if available, else `git worktree add <worktree-path> -b <branch> <base-branch>`. Never edit in the shared root checkout.
@@ -65,6 +66,6 @@ Resolve one issue end-to-end without merging the resulting PR.
   - If handing off an open PR: report `worktree-path` and `branch` so the orchestrator (orchestrated mode) or user/agent upon merge (direct mode) cleans it up immediately after merge.
 - Report concisely:
   - PR URL, target branch, head SHA, worktree path & branch
-  - CI & review status
+  - CI, review & QA status
   - Evidence summary (direct) or test summary (orchestrated)
   - Any deferred follow-ups
