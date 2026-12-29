@@ -18,7 +18,7 @@ Whoever writes the code also knows which cases they had in mind, and tends to te
 
 [`solve`](../solve/README.md) decides for one issue before the first line of code, and [`orchestrate`](../orchestrate/README.md) can decide for its issues and for the finished feature. QA is meant for changes where a mistake could go unnoticed or cost data, like sync, time zones, permissions or migrations. A changed label doesn't need it. To decide yourself, add `--qa` or `--no-qa`.
 
-It costs extra tokens. In one small bug fix, QA used more than the implementation and the review together, and found no defects.
+It costs extra tokens. In one small bug fix, QA used more than the implementation and the review together, and found no defects. In a harder one, about clock changes in calendar imports, QA and `review` both found that the first fix was incomplete, and each found problems that the other missed.
 
 ---
 
