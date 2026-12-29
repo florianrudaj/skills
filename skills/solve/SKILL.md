@@ -33,7 +33,7 @@ Resolve one issue end-to-end without merging the resulting PR.
 - **Routing**:
   - **Direct mode** (started by user): ask user directly and wait.
   - **Orchestrated mode** (started by `orchestrate`): escalate questions to `parent-session` and wait.
-- **Independent QA**: decide now, unless the brief did (`--qa`, `--no-qa`). Start it when a mistake could go unnoticed or cost data (e.g. sync, time zones, concurrency, permissions, migrations, many states). Skip it when a test and one look at the app cover every criterion. If unsure, start it, following **Starting QA** in the `qa` skill. Give the reason in the PR.
+- **Independent QA**: off by default, also if unsure. Start it only if the brief says `--qa`, or for a larger feature that people operate, with several views or devices or simultaneous changes. Not for bug fixes or logic that tests cover. Decide now, follow **Starting QA** in the `qa` skill, and give the reason in the PR.
 
 ### 3. Implement (Isolated Worktree)
 1. **Always** create and work in a dedicated git worktree branched from `base-branch` (default: repo default branch; in orchestrated mode: orchestrator's integration branch). Use native harness worktree isolation if available, else `git worktree add <worktree-path> -b <branch> <base-branch>`. Never edit in the shared root checkout.

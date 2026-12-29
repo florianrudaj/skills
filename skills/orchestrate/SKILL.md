@@ -28,7 +28,7 @@ Decompose a multi-issue artifact into recursive `orchestrate` (branch) and `solv
   2. Branch/merge strategy (integration branch vs direct; root merge vs handoff)
   3. Remote session mode (if supported) + integrated evidence plan
   4. **Solver model/effort**: ask which `solve` agents use; suggest a `(Recommended)` pick by leaf complexity (e.g., fast mid-tier model, medium effort for well-specified issues; root's model, high effort for complex ones). Child orchestrators always use the root's model.
-  5. **Independent QA**: whether the integrated feature gets it, and any leaf where you decide instead of its solver. Choose it when a mistake could go unnoticed or cost data (e.g. sync, permissions, migrations, flows across issues).
+  5. **Independent QA**: whether the integrated feature gets it, and any leaf where you decide instead of its solver. Off by default. Suggest it for a larger feature that people operate, with several views or devices or simultaneous changes. Prefer QA of the integrated feature to QA of its leaves.
 - **Child orchestrator**: Never prompt the user; report only to `parent-session`.
 
 ## 4. Spawn Workers (Own Worktree + Remote Access)
